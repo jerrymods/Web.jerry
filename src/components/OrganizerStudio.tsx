@@ -206,7 +206,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
     const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
 
     if (code === 'auth/unauthorized-domain') {
-      return `Domain "${hostname}" is not authorized in Firebase Authentication. Add it under Firebase Console → Authentication → Settings → Authorized domains.`;
+      return `Domain "${hostname}" is not authorized in Firebase. Open Firebase Console (peerless-depot-f0h4j) → Authentication → Settings → Authorized domains and add "${hostname}".`;
     }
     if (
       code === 'auth/popup-blocked' ||
