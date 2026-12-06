@@ -5,6 +5,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Lock,
   LogOut,
   Palette,
   Plus,
@@ -25,13 +26,26 @@ import {
 } from '../lib/invitationService';
 import { downloadSvgQrPoster } from '../lib/posterExport';
 import {
-  DEFAULT_INVITATION,
   GuestRsvp,
   InvitationEvent,
   RsvpStatus,
   SEMESTER_OPTIONS,
 } from '../types/event';
 import { QrScannerPanel } from './QrScannerPanel';
+
+const HOST_CREDENTIAL_HASH =
+  '073d5fad47bc4141f028c5a1e9464fec555729a8bf65864fa40341099b5a2bdf';
+
+async function sha256Hex(input: string): Promise<string> {
+  if (typeof window !== 'undefined' && window.crypto?.subtle) {
+    const encoded = new TextEncoder().encode(input);
+    const buffer = await window.crypto.subtle.digest('SHA-256', encoded);
+    return Array.from(new Uint8Array(buffer))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  return '';
+}
 
 interface OrganizerStudioProps {
   user: User | null;
@@ -56,6 +70,14 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
   onPreviewGate,
 }) => {
   const posterQrRef = useRef<SVGSVGElement | null>(null);
+  const [hostUnlocked, setHostUnlocked] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return sessionStorage.getItem('kcn_host_unlocked') === '1';
+  });
+  const [adminUser, setAdminUser] = useState('');
+  const [adminPass, setAdminPass] = useState('');
+  const [unlockError, setUnlockError] = useState('');
+
   const [activeTab, setActiveTab] = useState<StudioTab>('customize');
   const [authError, setAuthError] = useState('');
   const [signingIn, setSigningIn] = useState(false);
@@ -88,14 +110,15 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
     user?.emailVerified && user.email?.toLowerCase() === 'pawanbhaijod111@gmail.com'
   );
   const canManageCurrent = Boolean(
-    user &&
+    hostUnlocked &&
+      user &&
       user.emailVerified &&
-      (!existsInCloud || event.ownerId === user.uid || isAdmin)
+      (isAdmin || (existsInCloud && event.ownerId === user.uid))
   );
 
-  // Live RSVP listener gated strictly on authReady + verified owner/admin
+  // Live RSVP listener gated strictly on hostUnlocked + authReady + verified owner/admin
   useEffect(() => {
-    if (!authReady || !user || !canManageCurrent || !existsInCloud) {
+    if (!hostUnlocked || !authReady || !user || !canManageCurrent || !existsInCloud) {
       setRsvps([]);
       setRsvpsLoading(false);
       return;
@@ -116,13 +139,39 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
     );
 
     return unsubscribe;
-  }, [authReady, user, canManageCurrent, existsInCloud, inviteId]);
+  }, [hostUnlocked, authReady, user, canManageCurrent, existsInCloud, inviteId]);
+
+  const handleHostUnlock = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setUnlockError('');
+    const digest = await sha256Hex(`${adminUser.trim()}:${adminPass}`);
+    if (digest === HOST_CREDENTIAL_HASH) {
+      sessionStorage.setItem('kcn_host_unlocked', '1');
+      setHostUnlocked(true);
+      setAdminPass('');
+      return;
+    }
+    setUnlockError('Invalid host username or password.');
+  };
+
+  const handleLockHostPanel = async () => {
+    sessionStorage.removeItem('kcn_host_unlocked');
+    setHostUnlocked(false);
+    if (user) {
+      await signOut(auth);
+    }
+    onPreviewGate();
+  };
 
   const handleSignIn = async () => {
     setAuthError('');
     setSigningIn(true);
     try {
-      await signInWithPopup(auth, googleProvider);
+      const cred = await signInWithPopup(auth, googleProvider);
+      if (cred.user.email?.toLowerCase() !== 'pawanbhaijod111@gmail.com') {
+        await signOut(auth);
+        setAuthError('Cloud access is restricted exclusively to Pawan Kumar.');
+      }
     } catch (err) {
       setAuthError(
         err instanceof Error ? err.message : 'Google Sign-In was cancelled or failed.'
@@ -138,7 +187,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
 
   const handleSaveInvitation = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || !canManageCurrent) return;
     setSaving(true);
     setSaveMessage('');
     setSaveError('');
@@ -148,28 +197,6 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
       setSaveMessage('Invitation details published to live QR link.');
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Failed to save invitation.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleCreateCustomInvite = async () => {
-    if (!user) return;
-    setSaving(true);
-    setSaveError('');
-    const customId = `kcn-${user.uid.slice(0, 6).toLowerCase()}-${Date.now().toString(36).slice(-4)}`;
-    try {
-      const freshEvent: InvitationEvent = {
-        ...DEFAULT_INVITATION,
-        ...draft,
-        ownerId: user.uid,
-        hostName: user.displayName || draft.hostName,
-      };
-      const saved = await saveInvitation(customId, freshEvent, user.uid, false);
-      onEventUpdated(saved, customId);
-      setSaveMessage(`Created your custom invitation link (${customId}).`);
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Failed to create custom event.');
     } finally {
       setSaving(false);
     }
@@ -330,53 +357,91 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
     URL.revokeObjectURL(url);
   };
 
-  if (!authReady) {
+  if (!hostUnlocked) {
     return (
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-20 text-center text-sm text-[#B8B0A4]">
-        Loading organizer session...
-      </div>
+      <section className="max-w-md mx-auto px-4 sm:px-6 py-16">
+        <div className="border border-[#C89D4C]/30 bg-[#12100E] rounded-2xl p-8">
+          <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-[#C89D4C] mb-3">
+            <Lock className="w-3.5 h-3.5" />
+            Private Host Login
+          </div>
+          <h1 className="font-serif text-3xl font-semibold text-[#F8F4EC] mb-2">
+            Host Verification
+          </h1>
+          <p className="text-xs text-[#9E9589] leading-relaxed mb-6">
+            Restricted to Pawan Kumar. Enter your host username and password to manage the invitation and RSVPs.
+          </p>
+
+          <form onSubmit={handleHostUnlock} className="space-y-4">
+            <div>
+              <label
+                htmlFor="host-username"
+                className="block text-xs uppercase tracking-[0.14em] text-[#C89D4C] mb-1.5"
+              >
+                Username
+              </label>
+              <input
+                id="host-username"
+                type="text"
+                autoFocus
+                required
+                value={adminUser}
+                onChange={(e) => setAdminUser(e.target.value)}
+                placeholder="Enter username"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-sm text-[#F8F4EC] placeholder-[#6E665C] focus:outline-none focus:border-[#C89D4C]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="host-password"
+                className="block text-xs uppercase tracking-[0.14em] text-[#C89D4C] mb-1.5"
+              >
+                Password
+              </label>
+              <input
+                id="host-password"
+                type="password"
+                required
+                value={adminPass}
+                onChange={(e) => setAdminPass(e.target.value)}
+                placeholder="Enter password"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-sm text-[#F8F4EC] placeholder-[#6E665C] focus:outline-none focus:border-[#C89D4C]"
+              />
+            </div>
+
+            {unlockError && (
+              <p className="text-xs text-[#F2B8B5]" role="alert">
+                {unlockError}
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                type="submit"
+                className="flex-1 px-5 py-3 rounded-xl bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold hover:bg-[#DBB162] transition-colors whitespace-nowrap"
+              >
+                Unlock Host Panel
+              </button>
+              <button
+                type="button"
+                onClick={onPreviewGate}
+                className="px-4 py-3 rounded-xl border border-[#2E2821] text-xs text-[#D8D0C5] hover:border-[#C89D4C]/50 transition-colors whitespace-nowrap"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
     );
   }
 
-  if (!user) {
+  if (!authReady) {
     return (
-      <section className="max-w-2xl mx-auto px-4 sm:px-6 py-16">
-        <div className="border border-[#C89D4C]/30 bg-[#12100E] rounded-2xl p-8 sm:p-12 text-center">
-          <p className="text-xs uppercase tracking-[0.22em] text-[#C89D4C] mb-3">
-            Organizer &amp; Host Studio
-          </p>
-          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F8F4EC] mb-3">
-            Customize Your Party &amp; Track RSVPs
-          </h1>
-          <p className="text-sm text-[#B8B0A4] leading-relaxed mb-8">
-            Sign in with Google to personalize your host name, dress code palette, and venue details, download your shareable QR poster, and track live RSVPs from B.Sc. Nursing Sem 1 juniors.
-          </p>
-
-          {authError && (
-            <p className="mb-5 text-xs text-[#F2B8B5]" role="alert">
-              {authError}
-            </p>
-          )}
-
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <button
-              type="button"
-              onClick={handleSignIn}
-              disabled={signingIn}
-              className="px-7 py-3.5 rounded-xl bg-[#C89D4C] text-[#0C0B0A] text-sm font-semibold hover:bg-[#DBB162] transition-colors disabled:opacity-60 whitespace-nowrap"
-            >
-              {signingIn ? 'Signing In...' : 'Sign in with Google'}
-            </button>
-            <button
-              type="button"
-              onClick={onPreviewGate}
-              className="px-6 py-3.5 rounded-xl border border-[#2E2821] text-sm text-[#D8D0C5] hover:border-[#C89D4C]/50 transition-colors whitespace-nowrap"
-            >
-              Back to Guest View
-            </button>
-          </div>
-        </div>
-      </section>
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-20 text-center text-sm text-[#B8B0A4]">
+        Loading host session...
+      </div>
     );
   }
 
@@ -386,13 +451,15 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-6 border-b border-[#241F1A] pb-6 mb-8">
         <div>
           <p className="text-xs uppercase tracking-[0.2em] text-[#C89D4C] mb-1.5">
-            Organizer Studio · {inviteId}
+            Host Control Panel · {inviteId}
           </p>
           <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F8F4EC]">
             {event.collegeName}
           </h1>
           <p className="mt-1 text-xs text-[#9E9589]">
-            Signed in as {user.displayName || user.email}
+            {user
+              ? `Cloud connected: ${user.displayName || user.email}`
+              : 'Host unlocked · Connect your Google account below for live cloud RSVPs'}
           </p>
         </div>
 
@@ -403,37 +470,50 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#2E2821] text-xs font-medium text-[#D8D0C5] hover:border-[#C89D4C]/60 transition-colors whitespace-nowrap"
           >
             <ExternalLink className="w-3.5 h-3.5" />
-            Preview Junior Entrance
+            Preview Invite
           </button>
+          {user && (
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#2E2821] text-xs font-medium text-[#B8B0A4] hover:text-[#F8F4EC] transition-colors whitespace-nowrap"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Disconnect Cloud
+            </button>
+          )}
           <button
             type="button"
-            onClick={handleSignOut}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#2E2821] text-xs font-medium text-[#B8B0A4] hover:text-[#F8F4EC] transition-colors whitespace-nowrap"
+            onClick={() => void handleLockHostPanel()}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#7A1E2E] bg-[#7A1E2E]/20 text-xs font-medium text-[#F5EFE6] hover:bg-[#7A1E2E]/35 transition-colors whitespace-nowrap"
           >
-            <LogOut className="w-3.5 h-3.5" />
-            Sign Out
+            <Lock className="w-3.5 h-3.5" />
+            Lock &amp; Exit
           </button>
         </div>
       </div>
 
-      {/* Ownership Guard Notice if logged-in user does not own this specific inviteId */}
+      {/* Cloud Sync Prompt when host has unlocked locally but hasn't connected Google account */}
       {!canManageCurrent && (
         <div className="mb-8 border border-[#C89D4C]/40 bg-[#18140F] rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-sm font-semibold text-[#F8F4EC]">
-              This invitation belongs to another organizer account.
+              {user
+                ? 'This Google account is not authorized to edit or read RSVPs.'
+                : 'Connect your host Google account for live RSVP tracking & cloud publishing.'}
             </p>
             <p className="mt-1 text-xs text-[#B8B0A4]">
-              Create your own customizable event link to edit host details, download a personal QR poster, and track your own RSVP list.
+              {authError ||
+                'Sign in with pawanbhaijod111@gmail.com to unlock live Firestore RSVP records and save updates globally.'}
             </p>
           </div>
           <button
             type="button"
-            onClick={handleCreateCustomInvite}
-            disabled={saving}
-            className="px-5 py-2.5 rounded-lg bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold hover:bg-[#DBB162] transition-colors whitespace-nowrap"
+            onClick={handleSignIn}
+            disabled={signingIn}
+            className="px-5 py-2.5 rounded-lg bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold hover:bg-[#DBB162] transition-colors disabled:opacity-60 whitespace-nowrap"
           >
-            Create My Custom Invite Link
+            {signingIn ? 'Connecting...' : 'Connect Host Google Account'}
           </button>
         </div>
       )}

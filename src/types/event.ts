@@ -55,17 +55,15 @@ export const DEFAULT_INVITATION: InvitationEvent = {
   hostName: 'Pawan Kumar',
   hostRole: 'Designer · Semester 3rd · B.Sc. Nursing',
   welcomeMessage:
-    'Welcome to Karuna College of Nursing. Before clinical rotations and lecture halls take over, join your seniors for one unforgettable night celebrating the incoming Class of 2026–27. Dress to the theme, step onto the red carpet, and claim your evening.',
-  dressCodeTitle: 'Midnight Noir, Wine Velvet & Champagne Gold',
+    'Welcome to Karuna College of Nursing! Join us on 14th December for an unforgettable Freshers’ celebration. Wear any dress of your choice, participate actively in stage games and performances, and enjoy delicious food & refreshments with your batchmates and seniors.',
+  dressCodeTitle: 'Wear Any Dress of Your Choice',
   dressCodeDescription:
-    'Formal gala attire. Gentlemen in black or charcoal blazers, tailored trousers, or classic bandhgalas. Ladies in midnight black, deep burgundy, or champagne gold evening gowns and sarees.',
+    'Apni koi bhi dress pehen ke aa sakte ho — no strict outfit restriction. Come dressed in whatever outfit makes you feel confident, festive, and party-ready!',
   dressCodeColors: ['#111010', '#7A1E2E', '#C89D4C', '#F4EFE6'],
   highlights: [
-    '01. Red Carpet Arrival & Polaroid Entry',
-    '02. Dress Code Ramp Walk & Style Spotlight',
-    '03. Junior Talent Showcase & Acoustic Set',
-    '04. Mr. & Ms. Fresher 2026–27 Crowning',
-    '05. Royal Dinner Banquet & DJ Afterparty',
+    '01. Wear Any Dress You Love — Zero Strict Outfit Rules',
+    '02. Participate in Ramp Walk, Stage Games & Talent Rounds',
+    '03. Delicious Snacks, Refreshments & Gala Dinner Included',
   ],
   rsvpDeadline: '10 December 2026',
 };

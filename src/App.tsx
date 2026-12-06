@@ -26,7 +26,12 @@ export default function App() {
       : 'checkin';
   });
 
-  const [stage, setStage] = useState<AppStage>('gate');
+  const [stage, setStage] = useState<AppStage>(() => {
+    if (typeof window === 'undefined') return 'gate';
+    return new URLSearchParams(window.location.search).get('host') === '1'
+      ? 'studio'
+      : 'gate';
+  });
   const [event, setEvent] = useState<InvitationEvent>(DEFAULT_INVITATION);
   const [existsInCloud, setExistsInCloud] = useState(false);
 
@@ -36,6 +41,7 @@ export default function App() {
 
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [secretTapCount, setSecretTapCount] = useState(0);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -44,6 +50,30 @@ export default function App() {
     });
     return unsubscribe;
   }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'h') {
+        e.preventDefault();
+        setStage('studio');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const handleSecretFooterTap = () => {
+    const next = secretTapCount + 1;
+    if (next >= 3) {
+      setSecretTapCount(0);
+      setStage('studio');
+      return;
+    }
+    setSecretTapCount(next);
+    window.setTimeout(() => {
+      setSecretTapCount(0);
+    }, 1500);
+  };
 
   useEffect(() => {
     let active = true;
@@ -157,7 +187,7 @@ export default function App() {
                 onClick={() => jumpToSection('dress-code')}
                 className="hover:text-[#F8F4EC] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
               >
-                Dress Code
+                Event Guide
               </button>
               <button
                 type="button"
@@ -168,7 +198,7 @@ export default function App() {
               </button>
             </nav>
 
-            {/* Zone 3: Single Primary Action */}
+            {/* Zone 3: Single Student Primary Action (Host access hidden from student UI) */}
             <div className="shrink-0">
               {stage === 'studio' ? (
                 <button
@@ -176,15 +206,15 @@ export default function App() {
                   onClick={() => setStage(guestName.trim() ? 'invitation' : 'gate')}
                   className="px-4 py-2 rounded-lg bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold hover:bg-[#DBB162] transition-colors whitespace-nowrap shrink-0"
                 >
-                  View Invitation
+                  Back to Invite
                 </button>
               ) : (
                 <button
                   type="button"
-                  onClick={() => setStage('studio')}
+                  onClick={() => jumpToSection('rsvp')}
                   className="px-4 py-2 rounded-lg bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold hover:bg-[#DBB162] transition-colors whitespace-nowrap shrink-0"
                 >
-                  Organizer Studio
+                  RSVP Pass
                 </button>
               )}
             </div>
@@ -278,7 +308,10 @@ export default function App() {
             <span>
               {event.collegeName} · {event.courseName} ({event.academicYear}) · {event.eventDate}
             </span>
-            <span className="text-[#C89D4C]">
+            <span
+              onClick={handleSecretFooterTap}
+              className="text-[#C89D4C] select-none"
+            >
               Designed by Pawan Kumar · Semester 3rd
             </span>
           </div>

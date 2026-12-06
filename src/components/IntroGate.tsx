@@ -176,7 +176,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
                       setGuestName(e.target.value);
                       if (nameError) setNameError('');
                     }}
-                    placeholder="e.g., Ananya Sharma"
+                    placeholder="e.g., Sourav Verma"
                     className="w-full px-4 py-3.5 rounded-xl bg-[#090807] border border-[#322B23] text-[#F8F4EC] placeholder-[#6E665C] text-base focus:outline-none focus:border-[#C89D4C] transition-colors"
                   />
                   {nameError && (
@@ -229,21 +229,13 @@ export const IntroGate: React.FC<IntroGateProps> = ({
                 </div>
 
                 {/* Primary Next Action */}
-                <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+                <div className="pt-1">
                   <button
                     type="submit"
                     className="inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-[#C89D4C] text-[#0C0B0A] text-sm font-semibold hover:bg-[#DBB162] active:scale-[0.99] transition-all whitespace-nowrap shrink-0 shadow-[0_10px_30px_rgba(200,157,76,0.28)]"
                   >
                     Next
                     <ArrowRight className="w-4 h-4" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={onOpenStudio}
-                    className="text-xs text-[#A89F92] hover:text-[#E2BE74] underline underline-offset-4 transition-colors whitespace-nowrap"
-                  >
-                    Are you the organizer? Customize &amp; track RSVPs
                   </button>
                 </div>
               </form>

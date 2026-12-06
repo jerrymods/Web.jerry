@@ -2,14 +2,16 @@ import React, { useMemo, useRef, useState } from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'motion/react';
 import confetti from 'canvas-confetti';
 import {
+  Award,
   Calendar,
   Check,
   Clock,
   Download,
   MapPin,
   RotateCcw,
-  Sparkles,
+  Shirt,
   User,
+  Utensils,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { GuestRsvp, InvitationEvent, RsvpStatus, SEMESTER_OPTIONS } from '../types/event';
@@ -37,19 +39,14 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
 }) => {
   const passQrRef = useRef<SVGSVGElement | null>(null);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
-  const [dressImgFailed, setDressImgFailed] = useState(false);
   const [sealImgFailed, setSealImgFailed] = useState(false);
 
-  // RSVP Form State
+  // Quick Zero-Login RSVP State
   const [rsvpName, setRsvpName] = useState(guestName);
   const [rsvpSemester, setRsvpSemester] = useState(semester || event.defaultSemester || 'Sem 1');
   const [rsvpStatus, setRsvpStatus] = useState<RsvpStatus>('attending');
-  const [outfitVibe, setOutfitVibe] = useState('');
-  const [songRequest, setSongRequest] = useState('');
-  const [noteToSeniors, setNoteToSeniors] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
-  const [selectedSwatch, setSelectedSwatch] = useState<string | null>(null);
 
   // 3D Interactive Card Tilt
   const cardX = useMotionValue(0);
@@ -82,18 +79,11 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
     return `${days} ${days === 1 ? 'Day' : 'Days'} Away`;
   }, [event.eventDate]);
 
-  const handleSelectSwatch = (hex: string) => {
-    setSelectedSwatch(hex);
-    if (!outfitVibe) {
-      setOutfitVibe(`Styled around ${hex} palette`);
-    }
-  };
-
   const handleRsvpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanedName = rsvpName.trim();
     if (!cleanedName) {
-      setSubmitError('Please enter your name before submitting your RSVP.');
+      setSubmitError('Please enter your name before confirming.');
       return;
     }
     setSubmitError('');
@@ -105,9 +95,9 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
         course: event.courseName,
         batchYear: event.academicYear,
         status: rsvpStatus,
-        outfitVibe,
-        songRequest,
-        noteToSeniors,
+        outfitVibe: 'Any Dress of Choice',
+        songRequest: '',
+        noteToSeniors: '',
       });
       onPassCreated(saved);
       try {
@@ -146,7 +136,7 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
     : '';
 
   return (
-    <div className="pb-24">
+    <div className="pb-20">
       {/* Hero Section with 3D Interactive Invitation Card */}
       <section className="relative overflow-hidden border-b border-[#241F1A]">
         <div className="absolute inset-0">
@@ -167,7 +157,7 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
           />
         </div>
 
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 pt-12 pb-16">
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 pt-12 pb-14">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
@@ -252,14 +242,14 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
                     href="#rsvp"
                     className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#7A1E2E] text-[#F8F4EC] text-xs font-semibold hover:bg-[#912437] transition-colors whitespace-nowrap"
                   >
-                    {existingPass ? 'View VIP QR Pass' : 'RSVP Now'}
+                    {existingPass ? 'View VIP QR Pass' : 'Confirm Attendance'}
                   </a>
                 </div>
               </div>
             </motion.div>
           </motion.div>
 
-          {/* 4-Column Event Logistics Strip (Full Width Below Hero Card) */}
+          {/* 4-Column Event Logistics Strip */}
           <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto">
             <div className="border border-[#2A241E] bg-[#12100E] rounded-xl p-5">
               <div className="flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#C89D4C] mb-1.5">
@@ -280,7 +270,7 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
               <p className="text-base font-semibold text-[#F8F4EC] tabular-nums">
                 {event.eventTime}
               </p>
-              <p className="mt-1 text-xs text-[#9E9589]">Red carpet opens 30 mins prior</p>
+              <p className="mt-1 text-xs text-[#9E9589]">Gates open 30 mins prior</p>
             </div>
 
             <div className="border border-[#2A241E] bg-[#12100E] rounded-xl p-5">
@@ -303,107 +293,55 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
         </div>
       </section>
 
-      {/* Host Welcome Editorial Letter */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-10 py-16 border-b border-[#241F1A]">
-        <p className="text-xs uppercase tracking-[0.22em] text-[#C89D4C] mb-3">
-          Welcome Note From Seniors
-        </p>
-        <p className="font-serif text-xl sm:text-2xl text-[#F5EFE6] leading-[1.65] first-letter:text-5xl first-letter:font-semibold first-letter:text-[#C89D4C] first-letter:float-left first-letter:mr-3 first-letter:leading-none">
-          {event.welcomeMessage}
-        </p>
-        <p className="mt-6 text-sm text-[#A89F92]">
-          Warmly, <span className="text-[#F8F4EC] font-medium">{event.hostName}</span> ·{' '}
-          {event.hostRole}
-        </p>
-      </section>
-
-      {/* Dress Code & Evening Itinerary Spotlight */}
-      <section id="dress-code" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 py-16 border-b border-[#241F1A]">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
-          <div className="lg:col-span-5">
-            <div className="h-full min-h-[380px] rounded-2xl overflow-hidden border border-[#2C261F] bg-[#141210]">
-              {!dressImgFailed ? (
-                <img
-                  src="/src/assets/images/dress_code_couture_1796490453036.jpg"
-                  alt="Dress code evening couture inspiration"
-                  referrerPolicy="no-referrer"
-                  onError={() => setDressImgFailed(true)}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-[#1D1814] to-[#0C0B0A]">
-                  <Sparkles className="w-8 h-8 text-[#C89D4C] mb-3" />
-                  <p className="font-serif text-2xl text-[#F8F4EC]">{event.dressCodeTitle}</p>
-                </div>
-              )}
+      {/* Clean Invitation Essentials: Dress Freedom, Participation Guide & Food */}
+      <section id="dress-code" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 py-14 border-b border-[#241F1A]">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* 01. Wear Any Dress */}
+          <div className="border border-[#2A241E] bg-[#12100E] rounded-2xl p-6 sm:p-7">
+            <div className="flex items-center gap-2.5 text-xs uppercase tracking-[0.18em] text-[#C89D4C] mb-3">
+              <Shirt className="w-4 h-4" />
+              01 · Dress Code
             </div>
+            <h3 className="font-serif text-2xl font-semibold text-[#F8F4EC] mb-2.5">
+              {event.dressCodeTitle}
+            </h3>
+            <p className="text-sm text-[#C8C0B4] leading-relaxed">
+              {event.dressCodeDescription}
+            </p>
           </div>
 
-          <div className="lg:col-span-7 flex flex-col justify-between space-y-8">
-            <div>
-              <p className="text-xs uppercase tracking-[0.22em] text-[#C89D4C] mb-2">
-                Dress Code Party Theme
-              </p>
-              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F8F4EC] text-balance">
-                {event.dressCodeTitle}
-              </h2>
-              <p className="mt-3 text-sm sm:text-base text-[#B8B0A4] leading-relaxed">
-                {event.dressCodeDescription}
-              </p>
-
-              {/* Interactive Dress Code Color Swatches */}
-              <div className="mt-6">
-                <p className="text-xs text-[#9E9589] mb-3">
-                  Select a palette tone to inspire your RSVP outfit note:
-                </p>
-                <div className="flex flex-wrap items-center gap-3">
-                  {event.dressCodeColors.map((hex) => {
-                    const isSelected = selectedSwatch === hex;
-                    return (
-                      <button
-                        key={hex}
-                        type="button"
-                        onClick={() => handleSelectSwatch(hex)}
-                        className={`flex items-center gap-2.5 px-3 py-2 rounded-lg border text-xs font-mono transition-colors ${
-                          isSelected
-                            ? 'border-[#C89D4C] bg-[#1E1A15] text-[#F8F4EC]'
-                            : 'border-[#2A241E] bg-[#12100E] text-[#B8B0A4] hover:border-[#C89D4C]/50'
-                        }`}
-                      >
-                        <span
-                          className="w-4 h-4 rounded border border-white/20 shrink-0"
-                          style={{ backgroundColor: hex }}
-                        />
-                        {hex.toUpperCase()}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+          {/* 02. Participate Guide */}
+          <div className="border border-[#2A241E] bg-[#12100E] rounded-2xl p-6 sm:p-7">
+            <div className="flex items-center gap-2.5 text-xs uppercase tracking-[0.18em] text-[#C89D4C] mb-3">
+              <Award className="w-4 h-4" />
+              02 · Participation Guide
             </div>
+            <h3 className="font-serif text-2xl font-semibold text-[#F8F4EC] mb-2.5">
+              Come &amp; Participate
+            </h3>
+            <p className="text-sm text-[#C8C0B4] leading-relaxed">
+              Every B.Sc. Nursing Sem 1 junior is encouraged to participate! Join the ramp walk, stage performances, talent rounds, fun games, and Mr. &amp; Ms. Fresher celebration.
+            </p>
+          </div>
 
-            {/* Evening Program Highlights */}
-            <div className="border-t border-[#241F1A] pt-7">
-              <p className="text-xs uppercase tracking-[0.22em] text-[#C89D4C] mb-4">
-                Evening Program
-              </p>
-              <ul className="divide-y divide-[#221D18]">
-                {event.highlights.map((item, idx) => (
-                  <li
-                    key={`${item}-${idx}`}
-                    className="py-3 text-sm text-[#E8E1D6] flex items-center justify-between gap-4"
-                  >
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
+          {/* 03. Food & Refreshments */}
+          <div className="border border-[#2A241E] bg-[#12100E] rounded-2xl p-6 sm:p-7">
+            <div className="flex items-center gap-2.5 text-xs uppercase tracking-[0.18em] text-[#C89D4C] mb-3">
+              <Utensils className="w-4 h-4" />
+              03 · Food &amp; Dinner
             </div>
+            <h3 className="font-serif text-2xl font-semibold text-[#F8F4EC] mb-2.5">
+              Snacks &amp; Dinner Included
+            </h3>
+            <p className="text-sm text-[#C8C0B4] leading-relaxed">
+              Party mein khane-peene ka poora intezam rahega — delicious snacks, refreshments, and a full gala dinner will be served for all students.
+            </p>
           </div>
         </div>
       </section>
 
-      {/* RSVP & Instant VIP Entry Pass */}
-      <section id="rsvp" className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-10 pt-16">
+      {/* Quick Zero-Login RSVP & Instant VIP Entry Pass */}
+      <section id="rsvp" className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-10 pt-14">
         {existingPass ? (
           <motion.div
             initial={{ opacity: 0, y: 16 }}
@@ -447,7 +385,7 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
               <div className="md:col-span-7 space-y-4">
                 <div>
                   <p className="text-xs uppercase tracking-[0.14em] text-[#9E9589]">Status</p>
-                  <p className="text-base font-semibold text-[#F8F4EC] capitalize">
+                  <p className="text-base font-semibold text-[#F8F4EC]">
                     {existingPass.status === 'attending'
                       ? 'Confirmed Attending'
                       : existingPass.status === 'maybe'
@@ -456,26 +394,8 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
                   </p>
                 </div>
 
-                {existingPass.outfitVibe && (
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.14em] text-[#9E9589]">
-                      Dress Code Look
-                    </p>
-                    <p className="text-sm text-[#E8E1D6]">{existingPass.outfitVibe}</p>
-                  </div>
-                )}
-
-                {existingPass.songRequest && (
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.14em] text-[#9E9589]">
-                      DJ Track Request
-                    </p>
-                    <p className="text-sm text-[#E8E1D6]">{existingPass.songRequest}</p>
-                  </div>
-                )}
-
-                <p className="text-xs text-[#9E9589] leading-relaxed pt-2">
-                  Present this QR pass at the {event.venue} entrance on {event.eventDate}.
+                <p className="text-xs text-[#9E9589] leading-relaxed">
+                  Present this QR pass at {event.venue} on {event.eventDate}. No account or Google login is needed.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -500,18 +420,18 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
           </motion.div>
         ) : (
           <div className="border border-[#2A241E] bg-[#12100E] rounded-2xl p-8 sm:p-10">
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#241F1A] pb-6 mb-8">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#241F1A] pb-6 mb-7">
               <div>
                 <p className="text-xs uppercase tracking-[0.22em] text-[#C89D4C] mb-2">
-                  Guest Confirmation
+                  Quick RSVP · No Login Required
                 </p>
                 <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F8F4EC]">
-                  Reserve Your Gala Pass
+                  Confirm Your Attendance
                 </h2>
               </div>
               {event.rsvpDeadline && (
                 <p className="text-xs text-[#9E9589]">
-                  Kindly confirm by {event.rsvpDeadline}
+                  Confirm by {event.rsvpDeadline}
                 </p>
               )}
             </div>
@@ -532,7 +452,8 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
                     maxLength={80}
                     value={rsvpName}
                     onChange={(e) => setRsvpName(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl bg-[#090807] border border-[#2E2821] text-[#F8F4EC] text-sm focus:outline-none focus:border-[#C89D4C]"
+                    placeholder="e.g., Sourav Verma"
+                    className="w-full px-4 py-3 rounded-xl bg-[#090807] border border-[#2E2821] text-[#F8F4EC] placeholder-[#6E665C] text-sm focus:outline-none focus:border-[#C89D4C]"
                   />
                 </div>
 
@@ -560,13 +481,13 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
 
               <div>
                 <span className="block text-xs font-medium uppercase tracking-[0.14em] text-[#C89D4C] mb-2.5">
-                  Attendance Response
+                  Will You Join Us?
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {(
                     [
                       { id: 'attending', label: "Yes, I'll Be There" },
-                      { id: 'maybe', label: 'Maybe / Confirming Soon' },
+                      { id: 'maybe', label: 'Maybe' },
                       { id: 'declined', label: "Can't Make It" },
                     ] as const
                   ).map((opt) => {
@@ -590,62 +511,6 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <div>
-                  <label
-                    htmlFor="rsvp-outfit"
-                    className="block text-xs font-medium uppercase tracking-[0.14em] text-[#C89D4C] mb-2"
-                  >
-                    Planned Dress Code Outfit (Optional)
-                  </label>
-                  <input
-                    id="rsvp-outfit"
-                    type="text"
-                    maxLength={120}
-                    value={outfitVibe}
-                    onChange={(e) => setOutfitVibe(e.target.value)}
-                    placeholder="e.g., Black velvet blazer or champagne saree"
-                    className="w-full px-4 py-3 rounded-xl bg-[#090807] border border-[#2E2821] text-[#F8F4EC] placeholder-[#6E665C] text-sm focus:outline-none focus:border-[#C89D4C]"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="rsvp-song"
-                    className="block text-xs font-medium uppercase tracking-[0.14em] text-[#C89D4C] mb-2"
-                  >
-                    Song Request for DJ (Optional)
-                  </label>
-                  <input
-                    id="rsvp-song"
-                    type="text"
-                    maxLength={120}
-                    value={songRequest}
-                    onChange={(e) => setSongRequest(e.target.value)}
-                    placeholder="Track name or artist"
-                    className="w-full px-4 py-3 rounded-xl bg-[#090807] border border-[#2E2821] text-[#F8F4EC] placeholder-[#6E665C] text-sm focus:outline-none focus:border-[#C89D4C]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="rsvp-note"
-                  className="block text-xs font-medium uppercase tracking-[0.14em] text-[#C89D4C] mb-2"
-                >
-                  Message for Your Seniors (Optional)
-                </label>
-                <textarea
-                  id="rsvp-note"
-                  rows={2}
-                  maxLength={300}
-                  value={noteToSeniors}
-                  onChange={(e) => setNoteToSeniors(e.target.value)}
-                  placeholder="Excited for December 14!"
-                  className="w-full px-4 py-3 rounded-xl bg-[#090807] border border-[#2E2821] text-[#F8F4EC] placeholder-[#6E665C] text-sm focus:outline-none focus:border-[#C89D4C]"
-                />
-              </div>
-
               {submitError && (
                 <p className="text-xs text-[#F2B8B5]" role="alert">
                   {submitError}
@@ -654,14 +519,14 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
 
               <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
                 <p className="text-xs text-[#9E9589]">
-                  Submitting generates your personal QR gate pass for {event.eventDate}.
+                  Instant QR gate pass — no login or signup required.
                 </p>
                 <button
                   type="submit"
                   disabled={submitting}
                   className="px-7 py-3.5 rounded-xl bg-[#C89D4C] text-[#0C0B0A] text-sm font-semibold hover:bg-[#DBB162] transition-colors disabled:opacity-60 whitespace-nowrap"
                 >
-                  {submitting ? 'Generating Pass...' : 'Confirm RSVP & Get QR Pass'}
+                  {submitting ? 'Generating Pass...' : 'Confirm RSVP & Get Pass'}
                 </button>
               </div>
             </form>
