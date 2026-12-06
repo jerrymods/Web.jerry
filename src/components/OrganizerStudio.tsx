@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { signInWithPopup, signOut, User } from 'firebase/auth';
+import { signInWithPopup, signInWithRedirect, signOut, User } from 'firebase/auth';
 import {
   CheckCircle2,
   Copy,
@@ -51,6 +51,7 @@ async function sha256Hex(input: string): Promise<string> {
 interface OrganizerStudioProps {
   user: User | null;
   authReady: boolean;
+  initialAuthError?: string;
   inviteId: string;
   event: InvitationEvent;
   existsInCloud: boolean;
@@ -65,6 +66,7 @@ type FilterStatus = 'all' | RsvpStatus | 'checked_in';
 export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
   user,
   authReady,
+  initialAuthError = '',
   inviteId,
   event,
   existsInCloud,
@@ -82,7 +84,8 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
   const [unlockError, setUnlockError] = useState('');
 
   const [activeTab, setActiveTab] = useState<StudioTab>('rsvps');
-  const [authError, setAuthError] = useState('');
+  const [authError, setAuthError] = useState(initialAuthError);
+  const [popupFailed, setPopupFailed] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
 
   // Customization Form Draft
@@ -108,6 +111,20 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
   useEffect(() => {
     setDraft(event);
   }, [event]);
+
+  useEffect(() => {
+    if (initialAuthError) {
+      setAuthError(initialAuthError);
+    }
+  }, [initialAuthError]);
+
+  const isInIframe =
+    typeof window !== 'undefined' && window.self !== window.top;
+
+  const fullTabHostUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(inviteId)}&host=1`
+      : '?host=1';
 
   const isAdmin = Boolean(
     user?.emailVerified && user.email?.toLowerCase() === 'pawanbhaijod111@gmail.com'
@@ -181,20 +198,64 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
     onPreviewGate();
   };
 
+  const formatFirebaseAuthError = (err: unknown): string => {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: string }).code)
+        : '';
+    const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+
+    if (code === 'auth/unauthorized-domain') {
+      return `Domain "${hostname}" is not authorized in Firebase Authentication. Add it under Firebase Console → Authentication → Settings → Authorized domains.`;
+    }
+    if (
+      code === 'auth/popup-blocked' ||
+      code === 'auth/popup-closed-by-user' ||
+      code === 'auth/cancelled-popup-request' ||
+      code === 'auth/operation-not-supported-in-this-environment'
+    ) {
+      return isInIframe
+        ? 'Popup sign-in was blocked or bounced back inside the preview frame. Use "Open in New Tab" below to sign in cleanly.'
+        : 'Popup sign-in was blocked or closed by the browser. Use "Direct Redirect Login" below for mobile/browser sign-in.';
+    }
+    if (code === 'auth/operation-not-allowed') {
+      return 'Google Sign-In is disabled in Firebase Console. Enable Google provider under Authentication → Sign-in method.';
+    }
+    if (code === 'auth/network-request-failed') {
+      return 'Network error during Google Sign-In. Please check your internet connection and try again.';
+    }
+    return err instanceof Error ? err.message : 'Google Sign-In was cancelled or failed.';
+  };
+
   const handleSignIn = async () => {
     setAuthError('');
+    setPopupFailed(false);
     setSigningIn(true);
     try {
       const cred = await signInWithPopup(auth, googleProvider);
       if (cred.user.email?.toLowerCase() !== 'pawanbhaijod111@gmail.com') {
         await signOut(auth);
-        setAuthError('Cloud access is restricted exclusively to pawanbhaijod111@gmail.com.');
+        setAuthError(
+          `Signed in as ${cred.user.email || 'another account'}, but cloud access requires pawanbhaijod111@gmail.com.`
+        );
       }
     } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : 'Google Sign-In was cancelled or failed.'
-      );
+      setPopupFailed(true);
+      setAuthError(formatFirebaseAuthError(err));
     } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleRedirectSignIn = async () => {
+    setAuthError('');
+    setSigningIn(true);
+    try {
+      sessionStorage.setItem('kcn_host_pending_auth', '1');
+      await signInWithRedirect(auth, googleProvider);
+    } catch (err) {
+      sessionStorage.removeItem('kcn_host_pending_auth');
+      setAuthError(formatFirebaseAuthError(err));
       setSigningIn(false);
     }
   };
@@ -527,26 +588,59 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
 
       {/* Cloud Sync Prompt when host has unlocked locally but hasn't connected Google account */}
       {!canManageCurrent && (
-        <div className="mb-8 border border-[#C89D4C]/40 bg-[#18140F] rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold text-[#F8F4EC]">
-              {user
-                ? 'This Google account is not authorized to edit or read RSVPs.'
-                : 'Connect your host Google account for live RSVP tracking & cloud publishing.'}
-            </p>
-            <p className="mt-1 text-xs text-[#B8B0A4]">
-              {authError ||
-                'Sign in with pawanbhaijod111@gmail.com to unlock live Firestore RSVP records and save updates globally.'}
-            </p>
+        <div className="mb-8 border border-[#C89D4C]/40 bg-[#18140F] rounded-xl p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="max-w-xl">
+              <p className="text-sm font-semibold text-[#F8F4EC]">
+                {user
+                  ? `Signed in as ${user.email} — only pawanbhaijod111@gmail.com can manage cloud RSVPs.`
+                  : 'Connect your host Google account for live RSVP tracking & cloud publishing.'}
+              </p>
+              <p className="mt-1 text-xs text-[#B8B0A4]">
+                Sign in with <span className="text-[#E2BE74]">pawanbhaijod111@gmail.com</span> to unlock live Firestore student registrations and edit event details.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleSignIn}
+                disabled={signingIn}
+                className="px-5 py-2.5 rounded-lg bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold hover:bg-[#DBB162] transition-colors disabled:opacity-60 whitespace-nowrap"
+              >
+                {signingIn ? 'Connecting...' : 'Connect Host Google Account'}
+              </button>
+              {!isInIframe && (
+                <button
+                  type="button"
+                  onClick={() => void handleRedirectSignIn()}
+                  disabled={signingIn}
+                  className="px-4 py-2.5 rounded-lg border border-[#C89D4C]/40 text-xs font-medium text-[#E2BE74] hover:border-[#C89D4C] transition-colors disabled:opacity-60 whitespace-nowrap"
+                >
+                  Direct Redirect Login
+                </button>
+              )}
+              {isInIframe && popupFailed && (
+                <a
+                  href={fullTabHostUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#C89D4C]/40 text-xs font-medium text-[#E2BE74] hover:border-[#C89D4C] transition-colors whitespace-nowrap"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Open in New Tab
+                </a>
+              )}
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={handleSignIn}
-            disabled={signingIn}
-            className="px-5 py-2.5 rounded-lg bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold hover:bg-[#DBB162] transition-colors disabled:opacity-60 whitespace-nowrap"
-          >
-            {signingIn ? 'Connecting...' : 'Connect Host Google Account'}
-          </button>
+
+          {authError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-[#7A1E2E] bg-[#241013] px-4 py-3 text-xs text-[#F2B8B5] leading-relaxed"
+            >
+              {authError}
+            </div>
+          )}
         </div>
       )}
 

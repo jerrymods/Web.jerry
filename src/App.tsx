@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { onAuthStateChanged, User } from 'firebase/auth';
+import { getRedirectResult, onAuthStateChanged, signOut, User } from 'firebase/auth';
 import { AnimatePresence, motion } from 'motion/react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { IntroGate } from './components/IntroGate';
@@ -33,9 +33,11 @@ export default function App() {
 
   const [stage, setStage] = useState<AppStage>(() => {
     if (typeof window === 'undefined') return 'gate';
-    return new URLSearchParams(window.location.search).get('host') === '1'
-      ? 'studio'
-      : 'gate';
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('host') === '1' || sessionStorage.getItem('kcn_host_pending_auth') === '1') {
+      return 'studio';
+    }
+    return 'gate';
   });
   const [event, setEvent] = useState<InvitationEvent>(DEFAULT_INVITATION);
   const [existsInCloud, setExistsInCloud] = useState(false);
@@ -49,6 +51,7 @@ export default function App() {
 
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [redirectAuthError, setRedirectAuthError] = useState('');
   const [secretTapCount, setSecretTapCount] = useState(0);
 
   useEffect(() => {
@@ -56,6 +59,24 @@ export default function App() {
       setUser(currentUser);
       setAuthReady(true);
     });
+
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('kcn_host_pending_auth');
+    }
+
+    void getRedirectResult(auth)
+      .then(async (cred) => {
+        if (cred?.user && cred.user.email?.toLowerCase() !== 'pawanbhaijod111@gmail.com') {
+          await signOut(auth);
+          setRedirectAuthError('Please select pawanbhaijod111@gmail.com to unlock cloud access.');
+        }
+      })
+      .catch((err) => {
+        setRedirectAuthError(
+          err instanceof Error ? err.message : 'Google redirect sign-in could not complete.'
+        );
+      });
+
     return unsubscribe;
   }, []);
 
@@ -335,6 +356,7 @@ export default function App() {
                 <OrganizerStudio
                   user={user}
                   authReady={authReady}
+                  initialAuthError={redirectAuthError}
                   inviteId={inviteId}
                   event={event}
                   existsInCloud={existsInCloud}
