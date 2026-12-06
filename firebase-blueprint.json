@@ -1,0 +1,236 @@
+{
+  "entities": {
+    "InvitationEvent": {
+      "title": "InvitationEvent",
+      "description": "Public configuration for a college fresher's and dress code party invitation.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the organizer who owns this invitation.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "collegeName": {
+          "type": "string",
+          "description": "Name of the college hosting the event.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "eventTitle": {
+          "type": "string",
+          "description": "Headline title of the gala or dress code party.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "eventSubtitle": {
+          "type": "string",
+          "description": "Secondary editorial tagline for the invitation.",
+          "maxLength": 180
+        },
+        "courseName": {
+          "type": "string",
+          "description": "Course name such as B.Sc. Nursing.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "academicYear": {
+          "type": "string",
+          "description": "Academic batch year such as 2026-27.",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "defaultSemester": {
+          "type": "string",
+          "description": "Pre-selected semester for juniors (Sem 1).",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "eventDate": {
+          "type": "string",
+          "description": "Display date of the event (e.g., 14 December 2026).",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "eventTime": {
+          "type": "string",
+          "description": "Start time of the event.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "venue": {
+          "type": "string",
+          "description": "Venue location for the event.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "hostName": {
+          "type": "string",
+          "description": "Organizer or senior host display name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "hostRole": {
+          "type": "string",
+          "description": "Role or batch label for the host.",
+          "maxLength": 100
+        },
+        "welcomeMessage": {
+          "type": "string",
+          "description": "Personalized message from the seniors to the freshers.",
+          "maxLength": 600
+        },
+        "dressCodeTitle": {
+          "type": "string",
+          "description": "Theme name for the dress code.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "dressCodeDescription": {
+          "type": "string",
+          "description": "Styling guidance for the dress code.",
+          "maxLength": 400
+        },
+        "dressCodeColors": {
+          "type": "array",
+          "description": "Up to 5 hex color swatches representing the dress code palette."
+        },
+        "highlights": {
+          "type": "array",
+          "description": "Up to 6 evening itinerary highlights."
+        },
+        "rsvpDeadline": {
+          "type": "string",
+          "description": "Deadline for submitting RSVPs.",
+          "maxLength": 60
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "collegeName",
+        "eventTitle",
+        "eventSubtitle",
+        "courseName",
+        "academicYear",
+        "defaultSemester",
+        "eventDate",
+        "eventTime",
+        "venue",
+        "hostName",
+        "hostRole",
+        "welcomeMessage",
+        "dressCodeTitle",
+        "dressCodeDescription",
+        "dressCodeColors",
+        "highlights",
+        "rsvpDeadline",
+        "updatedAt"
+      ]
+    },
+    "GuestRsvp": {
+      "title": "GuestRsvp",
+      "description": "RSVP submission and gate check-in record for a junior fresher.",
+      "type": "object",
+      "properties": {
+        "inviteId": {
+          "type": "string",
+          "description": "Parent invitation ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guestName": {
+          "type": "string",
+          "description": "Full name of the invited student.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "semester": {
+          "type": "string",
+          "description": "Semester selected by the student (defaults to Sem 1).",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "course": {
+          "type": "string",
+          "description": "Course name (B.Sc. Nursing).",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "batchYear": {
+          "type": "string",
+          "description": "Batch year (2026-27).",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "status": {
+          "type": "string",
+          "enum": ["attending", "maybe", "declined"],
+          "description": "RSVP response status."
+        },
+        "outfitVibe": {
+          "type": "string",
+          "description": "Planned dress code outfit description.",
+          "maxLength": 120
+        },
+        "songRequest": {
+          "type": "string",
+          "description": "Optional DJ track request.",
+          "maxLength": 120
+        },
+        "noteToSeniors": {
+          "type": "string",
+          "description": "Optional note to the senior hosts.",
+          "maxLength": 300
+        },
+        "checkedIn": {
+          "type": "boolean",
+          "description": "Whether the guest's QR pass has been scanned at the venue gate."
+        },
+        "passCode": {
+          "type": "string",
+          "description": "Unique pass identifier encoded in the guest QR code.",
+          "minLength": 4,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when RSVP was created."
+        }
+      },
+      "required": [
+        "inviteId",
+        "guestName",
+        "semester",
+        "course",
+        "batchYear",
+        "status",
+        "outfitVibe",
+        "songRequest",
+        "noteToSeniors",
+        "checkedIn",
+        "passCode",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/invitations/{inviteId}": {
+      "schema": {
+        "$ref": "#/entities/InvitationEvent"
+      },
+      "description": "Public invitation event configurations managed by verified organizers."
+    },
+    "/invitations/{inviteId}/rsvps/{rsvpId}": {
+      "schema": {
+        "$ref": "#/entities/GuestRsvp"
+      },
+      "description": "Guest RSVP records scoped under an invitation event; readable and manageable only by the event owner or admin."
+    }
+  }
+}

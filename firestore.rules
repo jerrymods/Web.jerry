@@ -1,0 +1,155 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'pawanbhaijod111@gmail.com';
+    }
+
+    function isEventOwner(inviteId) {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/invitations/$(inviteId))
+        && get(/databases/$(database)/documents/invitations/$(inviteId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidInvitation(data) {
+      return data.keys().hasAll([
+          'ownerId', 'collegeName', 'eventTitle', 'eventSubtitle', 'courseName',
+          'academicYear', 'defaultSemester', 'eventDate', 'eventTime', 'venue',
+          'hostName', 'hostRole', 'welcomeMessage', 'dressCodeTitle',
+          'dressCodeDescription', 'dressCodeColors', 'highlights', 'rsvpDeadline', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'collegeName', 'eventTitle', 'eventSubtitle', 'courseName',
+          'academicYear', 'defaultSemester', 'eventDate', 'eventTime', 'venue',
+          'hostName', 'hostRole', 'welcomeMessage', 'dressCodeTitle',
+          'dressCodeDescription', 'dressCodeColors', 'highlights', 'rsvpDeadline', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.collegeName is string && data.collegeName.size() >= 1 && data.collegeName.size() <= 120
+        && data.eventTitle is string && data.eventTitle.size() >= 1 && data.eventTitle.size() <= 120
+        && data.eventSubtitle is string && data.eventSubtitle.size() <= 180
+        && data.courseName is string && data.courseName.size() >= 1 && data.courseName.size() <= 80
+        && data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 30
+        && data.defaultSemester is string && data.defaultSemester.size() >= 1 && data.defaultSemester.size() <= 30
+        && data.eventDate is string && data.eventDate.size() >= 1 && data.eventDate.size() <= 60
+        && data.eventTime is string && data.eventTime.size() >= 1 && data.eventTime.size() <= 60
+        && data.venue is string && data.venue.size() >= 1 && data.venue.size() <= 140
+        && data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 100
+        && data.hostRole is string && data.hostRole.size() <= 100
+        && data.welcomeMessage is string && data.welcomeMessage.size() <= 600
+        && data.dressCodeTitle is string && data.dressCodeTitle.size() >= 1 && data.dressCodeTitle.size() <= 100
+        && data.dressCodeDescription is string && data.dressCodeDescription.size() <= 400
+        && data.dressCodeColors is list && data.dressCodeColors.size() >= 1 && data.dressCodeColors.size() <= 5
+        && data.dressCodeColors[0] is string && data.dressCodeColors[0].size() <= 20
+        && data.highlights is list && data.highlights.size() >= 1 && data.highlights.size() <= 6
+        && data.highlights[0] is string && data.highlights[0].size() <= 140
+        && data.rsvpDeadline is string && data.rsvpDeadline.size() <= 60
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRsvp(data) {
+      return data.keys().hasAll([
+          'inviteId', 'guestName', 'semester', 'course', 'batchYear',
+          'status', 'outfitVibe', 'songRequest', 'noteToSeniors',
+          'checkedIn', 'passCode', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'inviteId', 'guestName', 'semester', 'course', 'batchYear',
+          'status', 'outfitVibe', 'songRequest', 'noteToSeniors',
+          'checkedIn', 'passCode', 'createdAt'
+        ])
+        && isValidId(data.inviteId)
+        && data.guestName is string && data.guestName.size() >= 1 && data.guestName.size() <= 80
+        && data.semester is string && data.semester.size() >= 1 && data.semester.size() <= 30
+        && data.course is string && data.course.size() >= 1 && data.course.size() <= 60
+        && data.batchYear is string && data.batchYear.size() >= 1 && data.batchYear.size() <= 30
+        && data.status in ['attending', 'maybe', 'declined']
+        && data.outfitVibe is string && data.outfitVibe.size() <= 120
+        && data.songRequest is string && data.songRequest.size() <= 120
+        && data.noteToSeniors is string && data.noteToSeniors.size() <= 300
+        && data.checkedIn is bool
+        && data.passCode is string && data.passCode.size() >= 4 && data.passCode.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    match /invitations/{inviteId} {
+      // Public single-document fetch for guests scanning the QR code (zero PII stored here)
+      allow get: if isValidId(inviteId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(inviteId)
+        && isValidInvitation(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(inviteId)
+        && isValidInvitation(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'collegeName', 'eventTitle', 'eventSubtitle', 'courseName',
+          'academicYear', 'defaultSemester', 'eventDate', 'eventTime', 'venue',
+          'hostName', 'hostRole', 'welcomeMessage', 'dressCodeTitle',
+          'dressCodeDescription', 'dressCodeColors', 'highlights', 'rsvpDeadline', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(inviteId);
+
+      match /rsvps/{rsvpId} {
+        // Only the event owner or admin can inspect or list guest RSVPs
+        allow get: if isVerifiedUser() && isValidId(inviteId) && isValidId(rsvpId) && (isEventOwner(inviteId) || isAdmin());
+        allow list: if isVerifiedUser() && (isEventOwner(inviteId) || isAdmin());
+
+        // Public juniors can submit an RSVP without signing in, strictly validated
+        allow create: if isValidId(inviteId)
+          && isValidId(rsvpId)
+          && isValidRsvp(incoming())
+          && incoming().inviteId == inviteId
+          && incoming().checkedIn == false
+          && incoming().createdAt == request.time
+          && (inviteId == 'karuna-nursing-2026' || exists(/databases/$(database)/documents/invitations/$(inviteId)));
+
+        // Owner/admin can check guests in or adjust RSVP status
+        allow update: if isVerifiedUser()
+          && isValidId(inviteId)
+          && isValidId(rsvpId)
+          && isValidRsvp(incoming())
+          && (isEventOwner(inviteId) || isAdmin())
+          && incoming().inviteId == existing().inviteId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['checkedIn', 'status']);
+
+        allow delete: if isVerifiedUser() && isValidId(inviteId) && isValidId(rsvpId) && (isEventOwner(inviteId) || isAdmin());
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Karuna Nursing Freshers Gala",
+  "description": "Interactive QR digital invitation card, dress code showcase, and RSVP tracking system for Karuna College of Nursing B.Sc. Nursing 2026-27.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
