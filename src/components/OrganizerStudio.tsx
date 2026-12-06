@@ -22,7 +22,6 @@ import {
   deleteRsvpRecord,
   fetchRsvpsOnce,
   saveInvitation,
-  subscribeRsvps,
   updateRsvpRecord,
 } from '../lib/invitationService';
 import { downloadSvgQrPoster } from '../lib/posterExport';
@@ -85,7 +84,6 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
 
   const [activeTab, setActiveTab] = useState<StudioTab>('rsvps');
   const [authError, setAuthError] = useState(initialAuthError);
-  const [popupFailed, setPopupFailed] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
 
   // Customization Form Draft
@@ -136,7 +134,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
       (isAdmin || (existsInCloud && event.ownerId === user.uid))
   );
 
-  // Live RSVP listener gated strictly on hostUnlocked + authReady + verified owner/admin
+  // Fetch registered students once hostUnlocked + authReady + verified owner/admin
   useEffect(() => {
     if (!hostUnlocked || !authReady || !user || !canManageCurrent) {
       setRsvps([]);
@@ -144,21 +142,26 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
       return;
     }
 
+    let active = true;
     setRsvpsLoading(true);
     setRsvpLoadError('');
-    const unsubscribe = subscribeRsvps(
-      inviteId,
-      (rows) => {
+    void fetchRsvpsOnce(inviteId)
+      .then((rows) => {
+        if (!active) return;
         setRsvps(rows);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setRsvpLoadError(err instanceof Error ? err.message : 'Failed to load registrations.');
+      })
+      .finally(() => {
+        if (!active) return;
         setRsvpsLoading(false);
-      },
-      (err) => {
-        setRsvpLoadError(err.message);
-        setRsvpsLoading(false);
-      }
-    );
+      });
 
-    return unsubscribe;
+    return () => {
+      active = false;
+    };
   }, [hostUnlocked, authReady, user, canManageCurrent, inviteId]);
 
   // Auto-initialize cloud invitation document once admin connects and cloud check has finished
@@ -229,7 +232,6 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
 
   const handleSignIn = async () => {
     setAuthError('');
-    setPopupFailed(false);
     setSigningIn(true);
     try {
       const cred = await signInWithPopup(auth, googleProvider);
@@ -240,7 +242,6 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
         );
       }
     } catch (err) {
-      setPopupFailed(true);
       setAuthError(formatFirebaseAuthError(err));
     } finally {
       setSigningIn(false);
@@ -378,11 +379,23 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
   };
 
   const handleToggleCheckIn = async (row: GuestRsvp) => {
-    await updateRsvpRecord(inviteId, row.id, { checkedIn: !row.checkedIn });
+    setRsvpLoadError('');
+    try {
+      const updated = await updateRsvpRecord(inviteId, row.id, { checkedIn: !row.checkedIn });
+      setRsvps((prev) => prev.map((item) => (item.id === row.id ? updated : item)));
+    } catch (err) {
+      setRsvpLoadError(err instanceof Error ? err.message : 'Failed to update check-in status.');
+    }
   };
 
   const handleDeleteRsvp = async (row: GuestRsvp) => {
-    await deleteRsvpRecord(inviteId, row.id);
+    setRsvpLoadError('');
+    try {
+      await deleteRsvpRecord(inviteId, row.id);
+      setRsvps((prev) => prev.filter((item) => item.id !== row.id));
+    } catch (err) {
+      setRsvpLoadError(err instanceof Error ? err.message : 'Failed to delete registration.');
+    }
   };
 
   const verifyAndCheckInPass = async (rawPayload: string) => {
@@ -405,13 +418,18 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
       return;
     }
 
-    if (!match.checkedIn) {
-      await updateRsvpRecord(inviteId, match.id, { checkedIn: true });
+    try {
+      if (!match.checkedIn) {
+        const updated = await updateRsvpRecord(inviteId, match.id, { checkedIn: true });
+        setRsvps((prev) => prev.map((item) => (item.id === match.id ? updated : item)));
+      }
+      setGateFeedback(
+        `Checked in: ${match.guestName} (${match.semester}) · Pass ${match.passCode}`
+      );
+      setManualPassLookup('');
+    } catch (err) {
+      setGateFeedback(err instanceof Error ? err.message : 'Could not verify pass.');
     }
-    setGateFeedback(
-      `Checked in: ${match.guestName} (${match.semester}) · Pass ${match.passCode}`
-    );
-    setManualPassLookup('');
   };
 
   const handleExportCsv = () => {
@@ -597,7 +615,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                   : 'Connect your host Google account for live RSVP tracking & cloud publishing.'}
               </p>
               <p className="mt-1 text-xs text-[#B8B0A4]">
-                Sign in with <span className="text-[#E2BE74]">pawanbhaijod111@gmail.com</span> to unlock live Firestore student registrations and edit event details.
+                Sign in with <span className="text-[#E2BE74]">pawanbhaijod111@gmail.com</span> to unlock student registrations and edit event details.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -619,7 +637,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                   Direct Redirect Login
                 </button>
               )}
-              {isInIframe && popupFailed && (
+              {isInIframe && (
                 <a
                   href={fullTabHostUrl}
                   target="_blank"

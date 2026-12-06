@@ -1,0 +1,49 @@
+{
+  "project_info": {
+    "project_number": "536466521426",
+    "firebase_url": "https://jerry-mods-default-rtdb.firebaseio.com",
+    "project_id": "jerry-mods",
+    "storage_bucket": "jerry-mods.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:536466521426:android:b288daf2e24b6eb5900e8b",
+        "android_client_info": {
+          "package_name": "Com.jerry.v1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBUTiQX7EMcdophHmvlr8S0gVasfNc-uR8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:536466521426:android:5be0750d523ecd77900e8b",
+        "android_client_info": {
+          "package_name": "com.jerry.proxy"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBUTiQX7EMcdophHmvlr8S0gVasfNc-uR8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

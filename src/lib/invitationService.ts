@@ -1,19 +1,4 @@
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  limit,
-  onSnapshot,
-  orderBy,
-  query,
-  serverTimestamp,
-  setDoc,
-  Timestamp,
-  updateDoc,
-} from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from './firebase';
+import { auth } from './firebase';
 import { DEFAULT_INVITATION, GuestRsvp, InvitationEvent, RsvpStatus } from '../types/event';
 
 function clip(value: string, max: number): string {
@@ -26,15 +11,36 @@ export function sanitizeId(raw: string): string {
 }
 
 export function generatePassCode(guestName: string): string {
-  const initials = guestName
-    .trim()
-    .split(/\s+/)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('')
-    .replace(/[^A-Z]/g, '')
-    .slice(0, 3) || 'KCN';
+  const initials =
+    guestName
+      .trim()
+      .split(/\s+/)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('')
+      .replace(/[^A-Z]/g, '')
+      .slice(0, 3) || 'KCN';
   const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
   return `KCN26-${initials}-${rand}`;
+}
+
+async function getAuthHeaders(): Promise<HeadersInit> {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error('Please connect your host Google account first.');
+  }
+  const token = await currentUser.getIdToken();
+  return {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+}
+
+async function parseJsonResponse<T>(res: Response): Promise<T> {
+  const data = (await res.json().catch(() => ({}))) as { error?: string } & T;
+  if (!res.ok) {
+    throw new Error(data.error || `Request failed (${res.status})`);
+  }
+  return data;
 }
 
 export async function fetchInvitation(inviteId: string): Promise<{
@@ -42,56 +48,26 @@ export async function fetchInvitation(inviteId: string): Promise<{
   existsInCloud: boolean;
 }> {
   const safeId = sanitizeId(inviteId);
-  const path = `invitations/${safeId}`;
-  try {
-    const snap = await getDoc(doc(db, 'invitations', safeId));
-    if (!snap.exists()) {
-      return {
-        event: { ...DEFAULT_INVITATION },
-        existsInCloud: false,
-      };
-    }
-    const data = snap.data() as Partial<InvitationEvent>;
-    return {
-      event: {
-        ...DEFAULT_INVITATION,
-        ...data,
-        dressCodeColors:
-          Array.isArray(data.dressCodeColors) && data.dressCodeColors.length > 0
-            ? data.dressCodeColors.slice(0, 5)
-            : DEFAULT_INVITATION.dressCodeColors,
-        highlights:
-          Array.isArray(data.highlights) && data.highlights.length > 0
-            ? data.highlights.slice(0, 6)
-            : DEFAULT_INVITATION.highlights,
-      },
-      existsInCloud: true,
-    };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, path);
-  }
+  const res = await fetch(`/api/invitations/${encodeURIComponent(safeId)}`);
+  const data = await parseJsonResponse<{
+    event?: InvitationEvent;
+    existsInCloud?: boolean;
+  }>(res);
+  return {
+    event: data.event ?? { ...DEFAULT_INVITATION },
+    existsInCloud: Boolean(data.existsInCloud),
+  };
 }
 
 export async function saveInvitation(
   inviteId: string,
   event: InvitationEvent,
-  uid: string,
-  existsInCloud: boolean
+  _uid: string,
+  _existsInCloud: boolean
 ): Promise<InvitationEvent> {
   const safeId = sanitizeId(inviteId);
-  const path = `invitations/${safeId}`;
-
-  const colors = event.dressCodeColors
-    .map((c) => clip(c, 20))
-    .filter(Boolean)
-    .slice(0, 5);
-  const highlights = event.highlights
-    .map((h) => clip(h, 140))
-    .filter(Boolean)
-    .slice(0, 6);
-
+  const headers = await getAuthHeaders();
   const payload = {
-    ownerId: existsInCloud && event.ownerId ? event.ownerId : uid,
     collegeName: clip(event.collegeName || DEFAULT_INVITATION.collegeName, 120),
     eventTitle: clip(event.eventTitle || DEFAULT_INVITATION.eventTitle, 120),
     eventSubtitle: clip(event.eventSubtitle || '', 180),
@@ -106,43 +82,24 @@ export async function saveInvitation(
     welcomeMessage: clip(event.welcomeMessage || '', 600),
     dressCodeTitle: clip(event.dressCodeTitle || DEFAULT_INVITATION.dressCodeTitle, 100),
     dressCodeDescription: clip(event.dressCodeDescription || '', 400),
-    dressCodeColors: colors.length > 0 ? colors : DEFAULT_INVITATION.dressCodeColors,
-    highlights: highlights.length > 0 ? highlights : DEFAULT_INVITATION.highlights,
+    dressCodeColors: event.dressCodeColors
+      .map((c) => clip(c, 20))
+      .filter(Boolean)
+      .slice(0, 5),
+    highlights: event.highlights
+      .map((h) => clip(h, 140))
+      .filter(Boolean)
+      .slice(0, 6),
     rsvpDeadline: clip(event.rsvpDeadline || '', 60),
-    updatedAt: serverTimestamp(),
   };
 
-  try {
-    if (existsInCloud) {
-      await updateDoc(doc(db, 'invitations', safeId), {
-        collegeName: payload.collegeName,
-        eventTitle: payload.eventTitle,
-        eventSubtitle: payload.eventSubtitle,
-        courseName: payload.courseName,
-        academicYear: payload.academicYear,
-        defaultSemester: payload.defaultSemester,
-        eventDate: payload.eventDate,
-        eventTime: payload.eventTime,
-        venue: payload.venue,
-        hostName: payload.hostName,
-        hostRole: payload.hostRole,
-        welcomeMessage: payload.welcomeMessage,
-        dressCodeTitle: payload.dressCodeTitle,
-        dressCodeDescription: payload.dressCodeDescription,
-        dressCodeColors: payload.dressCodeColors,
-        highlights: payload.highlights,
-        rsvpDeadline: payload.rsvpDeadline,
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await setDoc(doc(db, 'invitations', safeId), payload);
-    }
-    return {
-      ...payload,
-    };
-  } catch (error) {
-    handleFirestoreError(error, existsInCloud ? OperationType.UPDATE : OperationType.CREATE, path);
-  }
+  const res = await fetch(`/api/invitations/${encodeURIComponent(safeId)}`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify(payload),
+  });
+  const data = await parseJsonResponse<{ event: InvitationEvent }>(res);
+  return data.event;
 }
 
 export async function submitGuestRsvp(
@@ -159,142 +116,67 @@ export async function submitGuestRsvp(
   }
 ): Promise<GuestRsvp> {
   const safeInviteId = sanitizeId(inviteId);
-  const rsvpId = `rsvp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-  const path = `invitations/${safeInviteId}/rsvps/${rsvpId}`;
-  const passCode = generatePassCode(input.guestName);
-
-  const docPayload = {
-    inviteId: safeInviteId,
-    guestName: clip(input.guestName, 80),
-    semester: clip(input.semester, 30) || 'Sem 1',
-    course: clip(input.course, 60) || 'B.Sc. Nursing',
-    batchYear: clip(input.batchYear, 30) || '2026–27',
-    status: input.status,
-    outfitVibe: clip(input.outfitVibe || '', 120),
-    songRequest: clip(input.songRequest || '', 120),
-    noteToSeniors: clip(input.noteToSeniors || '', 300),
-    checkedIn: false,
-    passCode: clip(passCode, 40),
-    createdAt: serverTimestamp(),
-  };
-
-  try {
-    await setDoc(doc(db, 'invitations', safeInviteId, 'rsvps', rsvpId), docPayload);
-    const saved: GuestRsvp = {
-      id: rsvpId,
-      ...docPayload,
-      createdAtMillis: Date.now(),
-    };
-    saveLocalPass(safeInviteId, saved);
-    return saved;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, path);
-  }
-}
-
-export function subscribeRsvps(
-  inviteId: string,
-  onData: (rsvps: GuestRsvp[]) => void,
-  onError: (error: Error) => void
-): () => void {
-  const safeInviteId = sanitizeId(inviteId);
-  const path = `invitations/${safeInviteId}/rsvps`;
-  const q = query(
-    collection(db, 'invitations', safeInviteId, 'rsvps'),
-    orderBy('createdAt', 'desc'),
-    limit(250)
-  );
-
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      const rows: GuestRsvp[] = snapshot.docs.map((docSnap) => {
-        const d = docSnap.data();
-        const ts = d.createdAt as Timestamp | undefined;
-        return {
-          id: docSnap.id,
-          inviteId: String(d.inviteId ?? safeInviteId),
-          guestName: String(d.guestName ?? ''),
-          semester: String(d.semester ?? 'Sem 1'),
-          course: String(d.course ?? 'B.Sc. Nursing'),
-          batchYear: String(d.batchYear ?? '2026–27'),
-          status: (d.status as RsvpStatus) ?? 'attending',
-          outfitVibe: String(d.outfitVibe ?? ''),
-          songRequest: String(d.songRequest ?? ''),
-          noteToSeniors: String(d.noteToSeniors ?? ''),
-          checkedIn: Boolean(d.checkedIn),
-          passCode: String(d.passCode ?? ''),
-          createdAtMillis: ts?.toMillis ? ts.toMillis() : Date.now(),
-        };
-      });
-      onData(rows);
-    },
-    (error) => {
-      try {
-        handleFirestoreError(error, OperationType.LIST, path);
-      } catch (wrapped) {
-        onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
-      }
-    }
-  );
+  const res = await fetch(`/api/invitations/${encodeURIComponent(safeInviteId)}/rsvps`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      guestName: clip(input.guestName, 80),
+      semester: clip(input.semester, 30) || 'Sem 1',
+      course: clip(input.course, 60) || 'B.Sc. Nursing',
+      batchYear: clip(input.batchYear, 30) || '2026–27',
+      status: input.status,
+      outfitVibe: clip(input.outfitVibe || '', 120),
+      songRequest: clip(input.songRequest || '', 120),
+      noteToSeniors: clip(input.noteToSeniors || '', 300),
+    }),
+  });
+  const data = await parseJsonResponse<{ rsvp: GuestRsvp }>(res);
+  saveLocalPass(safeInviteId, data.rsvp);
+  return data.rsvp;
 }
 
 export async function fetchRsvpsOnce(inviteId: string): Promise<GuestRsvp[]> {
   const safeInviteId = sanitizeId(inviteId);
-  const path = `invitations/${safeInviteId}/rsvps`;
-  try {
-    const q = query(
-      collection(db, 'invitations', safeInviteId, 'rsvps'),
-      orderBy('createdAt', 'desc'),
-      limit(250)
-    );
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map((docSnap) => {
-      const d = docSnap.data();
-      const ts = d.createdAt as Timestamp | undefined;
-      return {
-        id: docSnap.id,
-        inviteId: String(d.inviteId ?? safeInviteId),
-        guestName: String(d.guestName ?? ''),
-        semester: String(d.semester ?? 'Sem 1'),
-        course: String(d.course ?? 'B.Sc. Nursing'),
-        batchYear: String(d.batchYear ?? '2026–27'),
-        status: (d.status as RsvpStatus) ?? 'attending',
-        outfitVibe: String(d.outfitVibe ?? ''),
-        songRequest: String(d.songRequest ?? ''),
-        noteToSeniors: String(d.noteToSeniors ?? ''),
-        checkedIn: Boolean(d.checkedIn),
-        passCode: String(d.passCode ?? ''),
-        createdAtMillis: ts?.toMillis ? ts.toMillis() : Date.now(),
-      };
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
-  }
+  const headers = await getAuthHeaders();
+  const res = await fetch(`/api/invitations/${encodeURIComponent(safeInviteId)}/rsvps`, {
+    headers,
+  });
+  const data = await parseJsonResponse<{ rsvps: GuestRsvp[] }>(res);
+  return data.rsvps ?? [];
 }
 
 export async function updateRsvpRecord(
   inviteId: string,
   rsvpId: string,
   updates: { checkedIn?: boolean; status?: RsvpStatus }
-): Promise<void> {
+): Promise<GuestRsvp> {
   const safeInviteId = sanitizeId(inviteId);
-  const path = `invitations/${safeInviteId}/rsvps/${rsvpId}`;
-  try {
-    await updateDoc(doc(db, 'invitations', safeInviteId, 'rsvps', rsvpId), updates);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, path);
-  }
+  const safeRsvpId = sanitizeId(rsvpId);
+  const headers = await getAuthHeaders();
+  const res = await fetch(
+    `/api/invitations/${encodeURIComponent(safeInviteId)}/rsvps/${encodeURIComponent(safeRsvpId)}`,
+    {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify(updates),
+    }
+  );
+  const data = await parseJsonResponse<{ rsvp: GuestRsvp }>(res);
+  return data.rsvp;
 }
 
 export async function deleteRsvpRecord(inviteId: string, rsvpId: string): Promise<void> {
   const safeInviteId = sanitizeId(inviteId);
-  const path = `invitations/${safeInviteId}/rsvps/${rsvpId}`;
-  try {
-    await deleteDoc(doc(db, 'invitations', safeInviteId, 'rsvps', rsvpId));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, path);
-  }
+  const safeRsvpId = sanitizeId(rsvpId);
+  const headers = await getAuthHeaders();
+  const res = await fetch(
+    `/api/invitations/${encodeURIComponent(safeInviteId)}/rsvps/${encodeURIComponent(safeRsvpId)}`,
+    {
+      method: 'DELETE',
+      headers,
+    }
+  );
+  await parseJsonResponse<{ ok: boolean }>(res);
 }
 
 export function saveLocalPass(inviteId: string, rsvp: GuestRsvp): void {
