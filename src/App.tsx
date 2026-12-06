@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { getRedirectResult, onAuthStateChanged, signOut, User } from 'firebase/auth';
 import { AnimatePresence, motion } from 'motion/react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { IntroGate } from './components/IntroGate';
 import { InvitationView } from './components/InvitationView';
 import { OrganizerStudio } from './components/OrganizerStudio';
 import { RevealSequence } from './components/RevealSequence';
-import { auth } from './lib/firebase';
 import {
   fetchInvitation,
   loadLocalPass,
@@ -33,12 +31,11 @@ export default function App() {
 
   const [stage, setStage] = useState<AppStage>(() => {
     if (typeof window === 'undefined') return 'gate';
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('host') === '1' || sessionStorage.getItem('kcn_host_pending_auth') === '1') {
-      return 'studio';
-    }
-    return 'gate';
+    return new URLSearchParams(window.location.search).get('host') === '1'
+      ? 'studio'
+      : 'gate';
   });
+
   const [event, setEvent] = useState<InvitationEvent>(DEFAULT_INVITATION);
   const [existsInCloud, setExistsInCloud] = useState(false);
   const [invitationLoaded, setInvitationLoaded] = useState(false);
@@ -48,37 +45,7 @@ export default function App() {
   const [existingPass, setExistingPass] = useState<GuestRsvp | null>(null);
   const [registeringPass, setRegisteringPass] = useState(false);
   const [registrationError, setRegistrationError] = useState('');
-
-  const [user, setUser] = useState<User | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [redirectAuthError, setRedirectAuthError] = useState('');
   const [secretTapCount, setSecretTapCount] = useState(0);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setAuthReady(true);
-    });
-
-    if (typeof window !== 'undefined') {
-      sessionStorage.removeItem('kcn_host_pending_auth');
-    }
-
-    void getRedirectResult(auth)
-      .then(async (cred) => {
-        if (cred?.user && cred.user.email?.toLowerCase() !== 'pawanbhaijod111@gmail.com') {
-          await signOut(auth);
-          setRedirectAuthError('Please select pawanbhaijod111@gmail.com to unlock cloud access.');
-        }
-      })
-      .catch((err) => {
-        setRedirectAuthError(
-          err instanceof Error ? err.message : 'Google redirect sign-in could not complete.'
-        );
-      });
-
-    return unsubscribe;
-  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -354,9 +321,6 @@ export default function App() {
                 transition={{ duration: 0.25 }}
               >
                 <OrganizerStudio
-                  user={user}
-                  authReady={authReady}
-                  initialAuthError={redirectAuthError}
                   inviteId={inviteId}
                   event={event}
                   existsInCloud={existsInCloud}

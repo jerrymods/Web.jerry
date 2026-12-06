@@ -1,5 +1,47 @@
-import { auth } from './firebase';
+import { supabase } from './supabase';
 import { DEFAULT_INVITATION, GuestRsvp, InvitationEvent, RsvpStatus } from '../types/event';
+
+export interface HostCredentials {
+  username: string;
+  password: string;
+}
+
+interface InvitationRow {
+  id: string;
+  college_name: string;
+  event_title: string;
+  event_subtitle: string;
+  course_name: string;
+  academic_year: string;
+  default_semester: string;
+  event_date: string;
+  event_time: string;
+  venue: string;
+  host_name: string;
+  host_role: string;
+  welcome_message: string;
+  dress_code_title: string;
+  dress_code_description: string;
+  dress_code_colors: string[];
+  highlights: string[];
+  rsvp_deadline: string;
+}
+
+interface RsvpRow {
+  id: string;
+  invite_id: string;
+  guest_name: string;
+  semester: string;
+  course: string;
+  batch_year: string;
+  status: string;
+  outfit_vibe: string;
+  song_request: string;
+  note_to_seniors: string;
+  checked_in: boolean;
+  pass_code: string;
+  created_at: string;
+}
 
 function clip(value: string, max: number): string {
   return value.trim().slice(0, max);
@@ -23,24 +65,83 @@ export function generatePassCode(guestName: string): string {
   return `KCN26-${initials}-${rand}`;
 }
 
-async function getAuthHeaders(): Promise<HeadersInit> {
-  const currentUser = auth.currentUser;
-  if (!currentUser) {
-    throw new Error('Please connect your host Google account first.');
+function requireSupabase() {
+  if (!supabase) {
+    throw new Error('Supabase URL and publishable key are not configured.');
   }
-  const token = await currentUser.getIdToken();
+  return supabase;
+}
+
+export function isSetupMissingError(message: string): boolean {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes('could not find the function') ||
+    lower.includes('does not exist') ||
+    lower.includes('schema cache') ||
+    lower.includes('pgrst202') ||
+    lower.includes('42p01')
+  );
+}
+
+function mapInvitationRow(row: InvitationRow): InvitationEvent {
   return {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${token}`,
+    ownerId: 'host',
+    collegeName: row.college_name || DEFAULT_INVITATION.collegeName,
+    eventTitle: row.event_title || DEFAULT_INVITATION.eventTitle,
+    eventSubtitle: row.event_subtitle ?? '',
+    courseName: row.course_name || DEFAULT_INVITATION.courseName,
+    academicYear: row.academic_year || DEFAULT_INVITATION.academicYear,
+    defaultSemester: row.default_semester || DEFAULT_INVITATION.defaultSemester,
+    eventDate: row.event_date || DEFAULT_INVITATION.eventDate,
+    eventTime: row.event_time || DEFAULT_INVITATION.eventTime,
+    venue: row.venue || DEFAULT_INVITATION.venue,
+    hostName: row.host_name || DEFAULT_INVITATION.hostName,
+    hostRole: row.host_role ?? '',
+    welcomeMessage: row.welcome_message ?? '',
+    dressCodeTitle: row.dress_code_title || DEFAULT_INVITATION.dressCodeTitle,
+    dressCodeDescription: row.dress_code_description ?? '',
+    dressCodeColors:
+      Array.isArray(row.dress_code_colors) && row.dress_code_colors.length > 0
+        ? row.dress_code_colors.slice(0, 5)
+        : DEFAULT_INVITATION.dressCodeColors,
+    highlights:
+      Array.isArray(row.highlights) && row.highlights.length > 0
+        ? row.highlights.slice(0, 6)
+        : DEFAULT_INVITATION.highlights,
+    rsvpDeadline: row.rsvp_deadline ?? '',
   };
 }
 
-async function parseJsonResponse<T>(res: Response): Promise<T> {
-  const data = (await res.json().catch(() => ({}))) as { error?: string } & T;
-  if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+function mapRsvpRow(row: RsvpRow): GuestRsvp {
+  const parsedTime = Date.parse(row.created_at);
+  return {
+    id: row.id,
+    inviteId: row.invite_id,
+    guestName: row.guest_name,
+    semester: row.semester || 'Sem 1',
+    course: row.course || 'B.Sc. Nursing',
+    batchYear: row.batch_year || '2026–27',
+    status:
+      row.status === 'maybe' || row.status === 'declined' ? row.status : 'attending',
+    outfitVibe: row.outfit_vibe ?? '',
+    songRequest: row.song_request ?? '',
+    noteToSeniors: row.note_to_seniors ?? '',
+    checkedIn: Boolean(row.checked_in),
+    passCode: row.pass_code,
+    createdAtMillis: Number.isNaN(parsedTime) ? Date.now() : parsedTime,
+  };
+}
+
+export async function verifyHostLogin(creds: HostCredentials): Promise<boolean> {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc('host_verify_login', {
+    p_user: creds.username.trim(),
+    p_pass: creds.password,
+  });
+  if (error) {
+    throw new Error(error.message);
   }
-  return data;
+  return Boolean(data);
 }
 
 export async function fetchInvitation(inviteId: string): Promise<{
@@ -48,58 +149,75 @@ export async function fetchInvitation(inviteId: string): Promise<{
   existsInCloud: boolean;
 }> {
   const safeId = sanitizeId(inviteId);
-  const res = await fetch(`/api/invitations/${encodeURIComponent(safeId)}`);
-  const data = await parseJsonResponse<{
-    event?: InvitationEvent;
-    existsInCloud?: boolean;
-  }>(res);
+  if (!supabase) {
+    return { event: { ...DEFAULT_INVITATION }, existsInCloud: false };
+  }
+
+  const { data, error } = await supabase
+    .from('invitations')
+    .select('*')
+    .eq('id', safeId)
+    .maybeSingle();
+
+  if (error) {
+    return { event: { ...DEFAULT_INVITATION }, existsInCloud: false };
+  }
+
+  if (!data) {
+    return { event: { ...DEFAULT_INVITATION }, existsInCloud: false };
+  }
+
   return {
-    event: data.event ?? { ...DEFAULT_INVITATION },
-    existsInCloud: Boolean(data.existsInCloud),
+    event: mapInvitationRow(data as InvitationRow),
+    existsInCloud: true,
   };
 }
 
 export async function saveInvitation(
   inviteId: string,
   event: InvitationEvent,
-  _uid: string,
-  _existsInCloud: boolean
+  creds: HostCredentials
 ): Promise<InvitationEvent> {
+  const client = requireSupabase();
   const safeId = sanitizeId(inviteId);
-  const headers = await getAuthHeaders();
-  const payload = {
-    collegeName: clip(event.collegeName || DEFAULT_INVITATION.collegeName, 120),
-    eventTitle: clip(event.eventTitle || DEFAULT_INVITATION.eventTitle, 120),
-    eventSubtitle: clip(event.eventSubtitle || '', 180),
-    courseName: clip(event.courseName || DEFAULT_INVITATION.courseName, 80),
-    academicYear: clip(event.academicYear || DEFAULT_INVITATION.academicYear, 30),
-    defaultSemester: clip(event.defaultSemester || DEFAULT_INVITATION.defaultSemester, 30),
-    eventDate: clip(event.eventDate || DEFAULT_INVITATION.eventDate, 60),
-    eventTime: clip(event.eventTime || DEFAULT_INVITATION.eventTime, 60),
-    venue: clip(event.venue || DEFAULT_INVITATION.venue, 140),
-    hostName: clip(event.hostName || DEFAULT_INVITATION.hostName, 100),
-    hostRole: clip(event.hostRole || '', 100),
-    welcomeMessage: clip(event.welcomeMessage || '', 600),
-    dressCodeTitle: clip(event.dressCodeTitle || DEFAULT_INVITATION.dressCodeTitle, 100),
-    dressCodeDescription: clip(event.dressCodeDescription || '', 400),
-    dressCodeColors: event.dressCodeColors
-      .map((c) => clip(c, 20))
-      .filter(Boolean)
-      .slice(0, 5),
-    highlights: event.highlights
-      .map((h) => clip(h, 140))
-      .filter(Boolean)
-      .slice(0, 6),
-    rsvpDeadline: clip(event.rsvpDeadline || '', 60),
-  };
 
-  const res = await fetch(`/api/invitations/${encodeURIComponent(safeId)}`, {
-    method: 'PUT',
-    headers,
-    body: JSON.stringify(payload),
+  const colors = event.dressCodeColors
+    .map((c) => clip(c, 20))
+    .filter(Boolean)
+    .slice(0, 5);
+  const highlights = event.highlights
+    .map((h) => clip(h, 140))
+    .filter(Boolean)
+    .slice(0, 6);
+
+  const { data, error } = await client.rpc('host_upsert_invitation', {
+    p_id: safeId,
+    p_college_name: clip(event.collegeName || DEFAULT_INVITATION.collegeName, 120),
+    p_event_title: clip(event.eventTitle || DEFAULT_INVITATION.eventTitle, 120),
+    p_event_subtitle: clip(event.eventSubtitle || '', 180),
+    p_course_name: clip(event.courseName || DEFAULT_INVITATION.courseName, 80),
+    p_academic_year: clip(event.academicYear || DEFAULT_INVITATION.academicYear, 30),
+    p_default_semester: clip(event.defaultSemester || DEFAULT_INVITATION.defaultSemester, 30),
+    p_event_date: clip(event.eventDate || DEFAULT_INVITATION.eventDate, 60),
+    p_event_time: clip(event.eventTime || DEFAULT_INVITATION.eventTime, 60),
+    p_venue: clip(event.venue || DEFAULT_INVITATION.venue, 140),
+    p_host_name: clip(event.hostName || DEFAULT_INVITATION.hostName, 100),
+    p_host_role: clip(event.hostRole || '', 100),
+    p_welcome_message: clip(event.welcomeMessage || '', 600),
+    p_dress_code_title: clip(event.dressCodeTitle || DEFAULT_INVITATION.dressCodeTitle, 100),
+    p_dress_code_description: clip(event.dressCodeDescription || '', 400),
+    p_dress_code_colors: colors.length > 0 ? colors : DEFAULT_INVITATION.dressCodeColors,
+    p_highlights: highlights.length > 0 ? highlights : DEFAULT_INVITATION.highlights,
+    p_rsvp_deadline: clip(event.rsvpDeadline || '', 60),
+    p_user: creds.username.trim(),
+    p_pass: creds.password,
   });
-  const data = await parseJsonResponse<{ event: InvitationEvent }>(res);
-  return data.event;
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return mapInvitationRow(data as InvitationRow);
 }
 
 export async function submitGuestRsvp(
@@ -115,68 +233,121 @@ export async function submitGuestRsvp(
     noteToSeniors: string;
   }
 ): Promise<GuestRsvp> {
+  const client = requireSupabase();
   const safeInviteId = sanitizeId(inviteId);
-  const res = await fetch(`/api/invitations/${encodeURIComponent(safeInviteId)}/rsvps`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      guestName: clip(input.guestName, 80),
-      semester: clip(input.semester, 30) || 'Sem 1',
-      course: clip(input.course, 60) || 'B.Sc. Nursing',
-      batchYear: clip(input.batchYear, 30) || '2026–27',
-      status: input.status,
-      outfitVibe: clip(input.outfitVibe || '', 120),
-      songRequest: clip(input.songRequest || '', 120),
-      noteToSeniors: clip(input.noteToSeniors || '', 300),
-    }),
-  });
-  const data = await parseJsonResponse<{ rsvp: GuestRsvp }>(res);
-  saveLocalPass(safeInviteId, data.rsvp);
-  return data.rsvp;
+  const rsvpId = `rsvp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  const guestName = clip(input.guestName, 80);
+  if (!guestName) {
+    throw new Error('Student name is required.');
+  }
+
+  const passCode = clip(generatePassCode(guestName), 40);
+  const semester = clip(input.semester, 30) || 'Sem 1';
+  const course = clip(input.course, 60) || 'B.Sc. Nursing';
+  const batchYear = clip(input.batchYear, 30) || '2026–27';
+  const status: RsvpStatus =
+    input.status === 'maybe' || input.status === 'declined' ? input.status : 'attending';
+
+  const rowPayload = {
+    id: rsvpId,
+    invite_id: safeInviteId,
+    guest_name: guestName,
+    semester,
+    course,
+    batch_year: batchYear,
+    status,
+    outfit_vibe: clip(input.outfitVibe || '', 120),
+    song_request: clip(input.songRequest || '', 120),
+    note_to_seniors: clip(input.noteToSeniors || '', 300),
+    checked_in: false,
+    pass_code: passCode,
+  };
+
+  // Important: insert without .select() so anon INSERT policy works without exposing SELECT to anon
+  const { error } = await client.from('rsvps').insert(rowPayload);
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  const saved: GuestRsvp = {
+    id: rsvpId,
+    inviteId: safeInviteId,
+    guestName,
+    semester,
+    course,
+    batchYear,
+    status,
+    outfitVibe: rowPayload.outfit_vibe,
+    songRequest: rowPayload.song_request,
+    noteToSeniors: rowPayload.note_to_seniors,
+    checkedIn: false,
+    passCode,
+    createdAtMillis: Date.now(),
+  };
+
+  saveLocalPass(safeInviteId, saved);
+  return saved;
 }
 
-export async function fetchRsvpsOnce(inviteId: string): Promise<GuestRsvp[]> {
+export async function fetchRsvpsOnce(
+  inviteId: string,
+  creds: HostCredentials
+): Promise<GuestRsvp[]> {
+  const client = requireSupabase();
   const safeInviteId = sanitizeId(inviteId);
-  const headers = await getAuthHeaders();
-  const res = await fetch(`/api/invitations/${encodeURIComponent(safeInviteId)}/rsvps`, {
-    headers,
+  const { data, error } = await client.rpc('host_list_rsvps', {
+    p_invite_id: safeInviteId,
+    p_user: creds.username.trim(),
+    p_pass: creds.password,
   });
-  const data = await parseJsonResponse<{ rsvps: GuestRsvp[] }>(res);
-  return data.rsvps ?? [];
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  const rows = Array.isArray(data) ? (data as RsvpRow[]) : [];
+  return rows.map(mapRsvpRow);
 }
 
 export async function updateRsvpRecord(
   inviteId: string,
   rsvpId: string,
-  updates: { checkedIn?: boolean; status?: RsvpStatus }
+  updates: { checkedIn?: boolean; status?: RsvpStatus },
+  creds: HostCredentials
 ): Promise<GuestRsvp> {
-  const safeInviteId = sanitizeId(inviteId);
-  const safeRsvpId = sanitizeId(rsvpId);
-  const headers = await getAuthHeaders();
-  const res = await fetch(
-    `/api/invitations/${encodeURIComponent(safeInviteId)}/rsvps/${encodeURIComponent(safeRsvpId)}`,
-    {
-      method: 'PATCH',
-      headers,
-      body: JSON.stringify(updates),
-    }
-  );
-  const data = await parseJsonResponse<{ rsvp: GuestRsvp }>(res);
-  return data.rsvp;
+  const client = requireSupabase();
+  const { data, error } = await client.rpc('host_update_rsvp', {
+    p_invite_id: sanitizeId(inviteId),
+    p_rsvp_id: sanitizeId(rsvpId),
+    p_checked_in: typeof updates.checkedIn === 'boolean' ? updates.checkedIn : null,
+    p_status: updates.status ?? null,
+    p_user: creds.username.trim(),
+    p_pass: creds.password,
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return mapRsvpRow(data as RsvpRow);
 }
 
-export async function deleteRsvpRecord(inviteId: string, rsvpId: string): Promise<void> {
-  const safeInviteId = sanitizeId(inviteId);
-  const safeRsvpId = sanitizeId(rsvpId);
-  const headers = await getAuthHeaders();
-  const res = await fetch(
-    `/api/invitations/${encodeURIComponent(safeInviteId)}/rsvps/${encodeURIComponent(safeRsvpId)}`,
-    {
-      method: 'DELETE',
-      headers,
-    }
-  );
-  await parseJsonResponse<{ ok: boolean }>(res);
+export async function deleteRsvpRecord(
+  inviteId: string,
+  rsvpId: string,
+  creds: HostCredentials
+): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.rpc('host_delete_rsvp', {
+    p_invite_id: sanitizeId(inviteId),
+    p_rsvp_id: sanitizeId(rsvpId),
+    p_user: creds.username.trim(),
+    p_pass: creds.password,
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
 }
 
 export function saveLocalPass(inviteId: string, rsvp: GuestRsvp): void {

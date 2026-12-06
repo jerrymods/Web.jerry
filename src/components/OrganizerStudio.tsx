@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { signInWithPopup, signInWithRedirect, signOut, User } from 'firebase/auth';
 import {
+  Check,
   CheckCircle2,
   Copy,
   Download,
   ExternalLink,
   Lock,
-  LogOut,
   Palette,
   Plus,
   QrCode,
@@ -17,14 +16,17 @@ import {
   Users,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { auth, googleProvider } from '../lib/firebase';
 import {
   deleteRsvpRecord,
   fetchRsvpsOnce,
+  HostCredentials,
+  isSetupMissingError,
   saveInvitation,
   updateRsvpRecord,
+  verifyHostLogin,
 } from '../lib/invitationService';
 import { downloadSvgQrPoster } from '../lib/posterExport';
+import { SUPABASE_SETUP_SQL } from '../lib/supabaseSchemaSql';
 import {
   GuestRsvp,
   InvitationEvent,
@@ -33,24 +35,7 @@ import {
 } from '../types/event';
 import { QrScannerPanel } from './QrScannerPanel';
 
-const HOST_CREDENTIAL_HASH =
-  '073d5fad47bc4141f028c5a1e9464fec555729a8bf65864fa40341099b5a2bdf';
-
-async function sha256Hex(input: string): Promise<string> {
-  if (typeof window !== 'undefined' && window.crypto?.subtle) {
-    const encoded = new TextEncoder().encode(input);
-    const buffer = await window.crypto.subtle.digest('SHA-256', encoded);
-    return Array.from(new Uint8Array(buffer))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
-  }
-  return '';
-}
-
 interface OrganizerStudioProps {
-  user: User | null;
-  authReady: boolean;
-  initialAuthError?: string;
   inviteId: string;
   event: InvitationEvent;
   existsInCloud: boolean;
@@ -63,9 +48,6 @@ type StudioTab = 'customize' | 'qr' | 'rsvps';
 type FilterStatus = 'all' | RsvpStatus | 'checked_in';
 
 export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
-  user,
-  authReady,
-  initialAuthError = '',
   inviteId,
   event,
   existsInCloud,
@@ -74,17 +56,17 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
   onPreviewGate,
 }) => {
   const posterQrRef = useRef<SVGSVGElement | null>(null);
-  const [hostUnlocked, setHostUnlocked] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return sessionStorage.getItem('kcn_host_unlocked') === '1';
-  });
+
+  // Host credentials kept strictly in React memory (never persisted to browser storage)
+  const [hostCreds, setHostCreds] = useState<HostCredentials | null>(null);
   const [adminUser, setAdminUser] = useState('');
   const [adminPass, setAdminPass] = useState('');
+  const [unlocking, setUnlocking] = useState(false);
   const [unlockError, setUnlockError] = useState('');
+  const [needsSqlSetup, setNeedsSqlSetup] = useState(false);
+  const [copiedSql, setCopiedSql] = useState(false);
 
   const [activeTab, setActiveTab] = useState<StudioTab>('rsvps');
-  const [authError, setAuthError] = useState(initialAuthError);
-  const [signingIn, setSigningIn] = useState(false);
 
   // Customization Form Draft
   const [draft, setDraft] = useState<InvitationEvent>(event);
@@ -110,33 +92,9 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
     setDraft(event);
   }, [event]);
 
+  // Fetch registered students once host credentials are verified in memory
   useEffect(() => {
-    if (initialAuthError) {
-      setAuthError(initialAuthError);
-    }
-  }, [initialAuthError]);
-
-  const isInIframe =
-    typeof window !== 'undefined' && window.self !== window.top;
-
-  const fullTabHostUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(inviteId)}&host=1`
-      : '?host=1';
-
-  const isAdmin = Boolean(
-    user?.emailVerified && user.email?.toLowerCase() === 'pawanbhaijod111@gmail.com'
-  );
-  const canManageCurrent = Boolean(
-    hostUnlocked &&
-      user &&
-      user.emailVerified &&
-      (isAdmin || (existsInCloud && event.ownerId === user.uid))
-  );
-
-  // Fetch registered students once hostUnlocked + authReady + verified owner/admin
-  useEffect(() => {
-    if (!hostUnlocked || !authReady || !user || !canManageCurrent) {
+    if (!hostCreds) {
       setRsvps([]);
       setRsvpsLoading(false);
       return;
@@ -145,14 +103,18 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
     let active = true;
     setRsvpsLoading(true);
     setRsvpLoadError('');
-    void fetchRsvpsOnce(inviteId)
+    void fetchRsvpsOnce(inviteId, hostCreds)
       .then((rows) => {
         if (!active) return;
         setRsvps(rows);
       })
       .catch((err) => {
         if (!active) return;
-        setRsvpLoadError(err instanceof Error ? err.message : 'Failed to load registrations.');
+        const msg = err instanceof Error ? err.message : 'Failed to load registrations.';
+        setRsvpLoadError(msg);
+        if (isSetupMissingError(msg)) {
+          setNeedsSqlSetup(true);
+        }
       })
       .finally(() => {
         if (!active) return;
@@ -162,117 +124,76 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
     return () => {
       active = false;
     };
-  }, [hostUnlocked, authReady, user, canManageCurrent, inviteId]);
+  }, [hostCreds, inviteId]);
 
-  // Auto-initialize cloud invitation document once admin connects and cloud check has finished
+  // Auto-initialize invitation row once host unlocks and initial fetch completes
   useEffect(() => {
-    if (!hostUnlocked || !authReady || !invitationLoaded || !user || !canManageCurrent || existsInCloud) {
+    if (!hostCreds || !invitationLoaded || existsInCloud) {
       return;
     }
-    void saveInvitation(inviteId, draft, user.uid, false)
+    void saveInvitation(inviteId, draft, hostCreds)
       .then((saved) => {
         onEventUpdated(saved);
       })
       .catch(() => {
-        // Ignore auto-init failure; user can save manually
+        // User can save manually from Customize tab
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hostUnlocked, authReady, invitationLoaded, user, canManageCurrent, existsInCloud, inviteId]);
+  }, [hostCreds, invitationLoaded, existsInCloud, inviteId]);
 
   const handleHostUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
     setUnlockError('');
-    const digest = await sha256Hex(`${adminUser.trim()}:${adminPass}`);
-    if (digest === HOST_CREDENTIAL_HASH) {
-      sessionStorage.setItem('kcn_host_unlocked', '1');
-      setHostUnlocked(true);
-      setAdminPass('');
-      return;
+    setNeedsSqlSetup(false);
+    setUnlocking(true);
+    try {
+      const creds: HostCredentials = {
+        username: adminUser.trim(),
+        password: adminPass,
+      };
+      const ok = await verifyHostLogin(creds);
+      if (ok) {
+        setHostCreds(creds);
+        setAdminPass('');
+      } else {
+        setUnlockError('Invalid host username or password.');
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not verify host credentials.';
+      setUnlockError(msg);
+      if (isSetupMissingError(msg)) {
+        setNeedsSqlSetup(true);
+      }
+    } finally {
+      setUnlocking(false);
     }
-    setUnlockError('Invalid host username or password.');
   };
 
-  const handleLockHostPanel = async () => {
-    sessionStorage.removeItem('kcn_host_unlocked');
-    setHostUnlocked(false);
-    if (user) {
-      await signOut(auth);
-    }
+  const handleLockHostPanel = () => {
+    setHostCreds(null);
+    setAdminPass('');
+    setRsvps([]);
     onPreviewGate();
   };
 
-  const formatFirebaseAuthError = (err: unknown): string => {
-    const code =
-      typeof err === 'object' && err !== null && 'code' in err
-        ? String((err as { code?: string }).code)
-        : '';
-    const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
-
-    if (code === 'auth/unauthorized-domain') {
-      return `Domain "${hostname}" is not authorized in Firebase. Open Firebase Console (peerless-depot-f0h4j) → Authentication → Settings → Authorized domains and add "${hostname}".`;
-    }
-    if (
-      code === 'auth/popup-blocked' ||
-      code === 'auth/popup-closed-by-user' ||
-      code === 'auth/cancelled-popup-request' ||
-      code === 'auth/operation-not-supported-in-this-environment'
-    ) {
-      return isInIframe
-        ? 'Popup sign-in was blocked or bounced back inside the preview frame. Use "Open in New Tab" below to sign in cleanly.'
-        : 'Popup sign-in was blocked or closed by the browser. Use "Direct Redirect Login" below for mobile/browser sign-in.';
-    }
-    if (code === 'auth/operation-not-allowed') {
-      return 'Google Sign-In is disabled in Firebase Console. Enable Google provider under Authentication → Sign-in method.';
-    }
-    if (code === 'auth/network-request-failed') {
-      return 'Network error during Google Sign-In. Please check your internet connection and try again.';
-    }
-    return err instanceof Error ? err.message : 'Google Sign-In was cancelled or failed.';
-  };
-
-  const handleSignIn = async () => {
-    setAuthError('');
-    setSigningIn(true);
+  const handleCopySql = async () => {
     try {
-      const cred = await signInWithPopup(auth, googleProvider);
-      if (cred.user.email?.toLowerCase() !== 'pawanbhaijod111@gmail.com') {
-        await signOut(auth);
-        setAuthError(
-          `Signed in as ${cred.user.email || 'another account'}, but cloud access requires pawanbhaijod111@gmail.com.`
-        );
-      }
-    } catch (err) {
-      setAuthError(formatFirebaseAuthError(err));
-    } finally {
-      setSigningIn(false);
+      await navigator.clipboard.writeText(SUPABASE_SETUP_SQL);
+      setCopiedSql(true);
+      window.setTimeout(() => setCopiedSql(false), 2500);
+    } catch {
+      // Ignore clipboard failure
     }
-  };
-
-  const handleRedirectSignIn = async () => {
-    setAuthError('');
-    setSigningIn(true);
-    try {
-      sessionStorage.setItem('kcn_host_pending_auth', '1');
-      await signInWithRedirect(auth, googleProvider);
-    } catch (err) {
-      sessionStorage.removeItem('kcn_host_pending_auth');
-      setAuthError(formatFirebaseAuthError(err));
-      setSigningIn(false);
-    }
-  };
-
-  const handleSignOut = async () => {
-    await signOut(auth);
   };
 
   const handleSaveInvitation = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !canManageCurrent) return;
+    if (!hostCreds) return;
     setSaving(true);
     setSaveMessage('');
     setSaveError('');
     try {
-      const saved = await saveInvitation(inviteId, draft, user.uid, existsInCloud);
+      const saved = await saveInvitation(inviteId, draft, hostCreds);
       onEventUpdated(saved);
       setSaveMessage('Invitation details published to live QR link.');
     } catch (err) {
@@ -322,7 +243,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
   const shareUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/?invite=${encodeURIComponent(inviteId)}`
-      : `https://karuna-nursing.app/?invite=${inviteId}`;
+      : `https://webjerry.vercel.app/?invite=${inviteId}`;
 
   const handleCopyLink = async () => {
     try {
@@ -365,11 +286,11 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
   }, [rsvps, searchQuery, statusFilter]);
 
   const handleRefreshRsvps = async () => {
-    if (!canManageCurrent) return;
+    if (!hostCreds) return;
     setRsvpsLoading(true);
     setRsvpLoadError('');
     try {
-      const rows = await fetchRsvpsOnce(inviteId);
+      const rows = await fetchRsvpsOnce(inviteId, hostCreds);
       setRsvps(rows);
     } catch (err) {
       setRsvpLoadError(err instanceof Error ? err.message : 'Failed to load registrations.');
@@ -379,9 +300,15 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
   };
 
   const handleToggleCheckIn = async (row: GuestRsvp) => {
+    if (!hostCreds) return;
     setRsvpLoadError('');
     try {
-      const updated = await updateRsvpRecord(inviteId, row.id, { checkedIn: !row.checkedIn });
+      const updated = await updateRsvpRecord(
+        inviteId,
+        row.id,
+        { checkedIn: !row.checkedIn },
+        hostCreds
+      );
       setRsvps((prev) => prev.map((item) => (item.id === row.id ? updated : item)));
     } catch (err) {
       setRsvpLoadError(err instanceof Error ? err.message : 'Failed to update check-in status.');
@@ -389,9 +316,10 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
   };
 
   const handleDeleteRsvp = async (row: GuestRsvp) => {
+    if (!hostCreds) return;
     setRsvpLoadError('');
     try {
-      await deleteRsvpRecord(inviteId, row.id);
+      await deleteRsvpRecord(inviteId, row.id, hostCreds);
       setRsvps((prev) => prev.filter((item) => item.id !== row.id));
     } catch (err) {
       setRsvpLoadError(err instanceof Error ? err.message : 'Failed to delete registration.');
@@ -399,6 +327,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
   };
 
   const verifyAndCheckInPass = async (rawPayload: string) => {
+    if (!hostCreds) return;
     setGateFeedback('');
     let targetCode = rawPayload.trim();
     try {
@@ -420,7 +349,12 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
 
     try {
       if (!match.checkedIn) {
-        const updated = await updateRsvpRecord(inviteId, match.id, { checkedIn: true });
+        const updated = await updateRsvpRecord(
+          inviteId,
+          match.id,
+          { checkedIn: true },
+          hostCreds
+        );
         setRsvps((prev) => prev.map((item) => (item.id === match.id ? updated : item)));
       }
       setGateFeedback(
@@ -468,9 +402,9 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
     URL.revokeObjectURL(url);
   };
 
-  if (!hostUnlocked) {
+  if (!hostCreds) {
     return (
-      <section className="max-w-md mx-auto px-4 sm:px-6 py-16">
+      <section className="max-w-lg mx-auto px-4 sm:px-6 py-16">
         <div className="border border-[#C89D4C]/30 bg-[#12100E] rounded-2xl p-8">
           <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-[#C89D4C] mb-3">
             <Lock className="w-3.5 h-3.5" />
@@ -480,7 +414,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
             Host Verification
           </h1>
           <p className="text-xs text-[#9E9589] leading-relaxed mb-6">
-            Restricted to Pawan Kumar. Enter your host username and password to manage the invitation and RSVPs.
+            Restricted to Pawan Kumar. Enter your host username and password to manage the invitation and view registered students.
           </p>
 
           <form onSubmit={handleHostUnlock} className="space-y-4">
@@ -527,12 +461,43 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
               </p>
             )}
 
+            {needsSqlSetup && (
+              <div className="rounded-xl border border-[#C89D4C]/40 bg-[#18140F] p-4 space-y-3">
+                <p className="text-xs font-semibold text-[#E2BE74]">
+                  One-Time Supabase Table Setup Needed
+                </p>
+                <p className="text-xs text-[#C8C0B4] leading-relaxed">
+                  Copy the setup SQL below, open Supabase SQL Editor, paste &amp; click Run once, then sign in here.
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleCopySql()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold hover:bg-[#DBB162]"
+                  >
+                    {copiedSql ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedSql ? 'SQL Copied' : 'Copy Setup SQL'}
+                  </button>
+                  <a
+                    href="https://supabase.com/dashboard/project/tcpsekvdpmckhfyfkzuy/sql/new"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#C89D4C]/40 text-xs text-[#E2BE74] hover:border-[#C89D4C]"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    Open Supabase SQL Editor
+                  </a>
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
                 type="submit"
-                className="flex-1 px-5 py-3 rounded-xl bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold hover:bg-[#DBB162] transition-colors whitespace-nowrap"
+                disabled={unlocking}
+                className="flex-1 px-5 py-3 rounded-xl bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold hover:bg-[#DBB162] transition-colors disabled:opacity-60 whitespace-nowrap"
               >
-                Unlock Host Panel
+                {unlocking ? 'Verifying...' : 'Unlock Host Panel'}
               </button>
               <button
                 type="button"
@@ -548,14 +513,6 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
     );
   }
 
-  if (!authReady) {
-    return (
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-20 text-center text-sm text-[#B8B0A4]">
-        Loading host session...
-      </div>
-    );
-  }
-
   return (
     <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 py-10 pb-24">
       {/* Studio Workspace Header */}
@@ -568,9 +525,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
             {event.collegeName}
           </h1>
           <p className="mt-1 text-xs text-[#9E9589]">
-            {user
-              ? `Cloud connected: ${user.displayName || user.email}`
-              : 'Host unlocked · Connect your Google account below for live cloud RSVPs'}
+            Signed in as {hostCreds.username} · Live registrations active
           </p>
         </div>
 
@@ -583,19 +538,9 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
             <ExternalLink className="w-3.5 h-3.5" />
             Preview Invite
           </button>
-          {user && (
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#2E2821] text-xs font-medium text-[#B8B0A4] hover:text-[#F8F4EC] transition-colors whitespace-nowrap"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              Disconnect Cloud
-            </button>
-          )}
           <button
             type="button"
-            onClick={() => void handleLockHostPanel()}
+            onClick={handleLockHostPanel}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#7A1E2E] bg-[#7A1E2E]/20 text-xs font-medium text-[#F5EFE6] hover:bg-[#7A1E2E]/35 transition-colors whitespace-nowrap"
           >
             <Lock className="w-3.5 h-3.5" />
@@ -603,64 +548,6 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
           </button>
         </div>
       </div>
-
-      {/* Cloud Sync Prompt when host has unlocked locally but hasn't connected Google account */}
-      {!canManageCurrent && (
-        <div className="mb-8 border border-[#C89D4C]/40 bg-[#18140F] rounded-xl p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="max-w-xl">
-              <p className="text-sm font-semibold text-[#F8F4EC]">
-                {user
-                  ? `Signed in as ${user.email} — only pawanbhaijod111@gmail.com can manage cloud RSVPs.`
-                  : 'Connect your host Google account for live RSVP tracking & cloud publishing.'}
-              </p>
-              <p className="mt-1 text-xs text-[#B8B0A4]">
-                Sign in with <span className="text-[#E2BE74]">pawanbhaijod111@gmail.com</span> to unlock student registrations and edit event details.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={handleSignIn}
-                disabled={signingIn}
-                className="px-5 py-2.5 rounded-lg bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold hover:bg-[#DBB162] transition-colors disabled:opacity-60 whitespace-nowrap"
-              >
-                {signingIn ? 'Connecting...' : 'Connect Host Google Account'}
-              </button>
-              {!isInIframe && (
-                <button
-                  type="button"
-                  onClick={() => void handleRedirectSignIn()}
-                  disabled={signingIn}
-                  className="px-4 py-2.5 rounded-lg border border-[#C89D4C]/40 text-xs font-medium text-[#E2BE74] hover:border-[#C89D4C] transition-colors disabled:opacity-60 whitespace-nowrap"
-                >
-                  Direct Redirect Login
-                </button>
-              )}
-              {isInIframe && (
-                <a
-                  href={fullTabHostUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#C89D4C]/40 text-xs font-medium text-[#E2BE74] hover:border-[#C89D4C] transition-colors whitespace-nowrap"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  Open in New Tab
-                </a>
-              )}
-            </div>
-          </div>
-
-          {authError && (
-            <div
-              role="alert"
-              className="rounded-lg border border-[#7A1E2E] bg-[#241013] px-4 py-3 text-xs text-[#F2B8B5] leading-relaxed"
-            >
-              {authError}
-            </div>
-          )}
-        </div>
-      )}
 
       {/* Segmented Studio Navigation Tabs */}
       <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#141210] border border-[#2A241E] rounded-xl mb-8">
@@ -723,7 +610,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                     maxLength={100}
                     value={draft.hostName}
                     onChange={(e) => setDraft({ ...draft, hostName: e.target.value })}
-                    placeholder="e.g., Pawan & Senior Batch"
+                    placeholder="e.g., Pawan Kumar"
                     className="w-full px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-sm text-[#F8F4EC] focus:outline-none focus:border-[#C89D4C]"
                   />
                 </div>
@@ -1034,14 +921,10 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
             </div>
             <button
               type="submit"
-              disabled={saving || !canManageCurrent}
+              disabled={saving}
               className="px-7 py-3.5 rounded-xl bg-[#C89D4C] text-[#0C0B0A] text-sm font-semibold hover:bg-[#DBB162] transition-colors disabled:opacity-50 whitespace-nowrap"
             >
-              {saving
-                ? 'Saving Changes...'
-                : existsInCloud
-                ? 'Save & Publish Changes'
-                : 'Publish Invitation to Cloud'}
+              {saving ? 'Saving Changes...' : 'Save & Publish Changes'}
             </button>
           </div>
         </form>
@@ -1084,7 +967,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                 Shareable Reel &amp; Poster QR Kit
               </h3>
               <p className="text-sm text-[#B8B0A4] leading-relaxed">
-                Print this QR poster for notice boards or embed it in your Instagram reel. When juniors scan it, they land directly on the Name + Sem 1 auto-selected gate, watch the reveal animation, and RSVP.
+                Print this QR poster for notice boards or embed it in your Instagram reel. When juniors scan it, they land directly on the Name + Sem 1 auto-selected gate, watch the reveal animation, and register automatically.
               </p>
             </div>
 
@@ -1197,7 +1080,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                 type="text"
                 value={manualPassLookup}
                 onChange={(e) => setManualPassLookup(e.target.value)}
-                placeholder="Enter pass code (e.g., KCN26-AS-9F2A)"
+                placeholder="Enter pass code (e.g., KCN26-SV-9F2A)"
                 className="flex-1 min-w-[220px] px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-xs font-mono text-[#F8F4EC] placeholder-[#6E665C] focus:outline-none focus:border-[#C89D4C]"
               />
               <button
@@ -1236,7 +1119,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search name, outfit, song, or code..."
+                  placeholder="Search name, semester, or pass code..."
                   className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-[#12100E] border border-[#2A241E] text-xs text-[#F8F4EC] placeholder-[#6E665C] focus:outline-none focus:border-[#C89D4C]"
                 />
               </div>
@@ -1271,7 +1154,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
               <button
                 type="button"
                 onClick={() => void handleRefreshRsvps()}
-                disabled={!canManageCurrent || rsvpsLoading}
+                disabled={rsvpsLoading}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#2E2821] bg-[#12100E] text-xs font-medium text-[#D8D0C5] hover:border-[#C89D4C]/60 disabled:opacity-40 whitespace-nowrap"
               >
                 Refresh
@@ -1296,24 +1179,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
 
           {/* Tabular Registered Students & RSVP List */}
           <div className="border border-[#26211B] bg-[#12100E] rounded-2xl overflow-hidden">
-            {!canManageCurrent ? (
-              <div className="p-10 text-center">
-                <p className="font-serif text-2xl text-[#F8F4EC] mb-2">
-                  Connect Google Account to View Registered Students
-                </p>
-                <p className="text-xs text-[#9E9589] max-w-md mx-auto mb-5">
-                  Sign in with <span className="text-[#E2BE74]">pawanbhaijod111@gmail.com</span> so the database can securely load every student&apos;s name, semester, and pass code.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleSignIn}
-                  disabled={signingIn}
-                  className="px-6 py-2.5 rounded-lg bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold hover:bg-[#DBB162] disabled:opacity-50"
-                >
-                  {signingIn ? 'Connecting...' : 'Connect Host Google Account'}
-                </button>
-              </div>
-            ) : rsvpsLoading ? (
+            {rsvpsLoading ? (
               <div className="p-8 space-y-3">
                 <div className="h-10 rounded bg-[#1B1815]" />
                 <div className="h-10 rounded bg-[#1B1815]" />
