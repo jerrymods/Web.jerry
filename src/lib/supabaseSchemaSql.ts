@@ -241,6 +241,7 @@ begin
 end;
 $$;
 
+grant usage on schema public to anon, authenticated;
 grant execute on function public.host_verify_login(text, text) to anon, authenticated;
 grant execute on function public.host_list_rsvps(text, text, text) to anon, authenticated;
 grant execute on function public.host_upsert_invitation(
@@ -248,4 +249,6 @@ grant execute on function public.host_upsert_invitation(
 ) to anon, authenticated;
 grant execute on function public.host_update_rsvp(text, text, boolean, text, text, text) to anon, authenticated;
 grant execute on function public.host_delete_rsvp(text, text, text, text) to anon, authenticated;
+
+notify pgrst, 'reload schema';
 `;

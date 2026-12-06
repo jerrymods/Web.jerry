@@ -186,28 +186,28 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen bg-[#0C0B0A] text-[#F5EFE6] flex flex-col">
+      <div className="min-h-screen bg-[#080B12] text-[#F8FAFC] flex flex-col">
         {/* Strict 3-Zone Top Bar Contract */}
-        <header className="sticky top-0 z-40 border-b border-[#221D18] bg-[#0C0B0A]/90 backdrop-blur-md">
+        <header className="sticky top-0 z-40 border-b border-[#1E293B] bg-[#080B12]/90 backdrop-blur-md">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-8">
             {/* Zone 1: Single-line brand wordmark */}
             <button
               type="button"
               onClick={() => setStage(guestName.trim() ? 'invitation' : 'gate')}
-              className="font-serif text-lg sm:text-xl font-semibold tracking-tight text-[#F8F4EC] hover:text-[#E2BE74] transition-colors whitespace-nowrap shrink-0 text-left"
+              className="font-serif text-lg sm:text-xl font-semibold tracking-tight text-[#F8FAFC] hover:text-[#60A5FA] transition-colors whitespace-nowrap shrink-0 text-left"
             >
               Karuna College of Nursing
             </button>
 
             {/* Zone 2: Concise single-line navigation links */}
-            <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-[#B8B0A4]">
+            <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-[#CBD5E1]">
               <button
                 type="button"
                 onClick={() => {
                   setInitialGateTab('checkin');
                   setStage('gate');
                 }}
-                className="hover:text-[#F8F4EC] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+                className="hover:text-[#60A5FA] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
               >
                 Check-In Gate
               </button>
@@ -217,21 +217,21 @@ export default function App() {
                   setInitialGateTab('scanner');
                   setStage('gate');
                 }}
-                className="hover:text-[#F8F4EC] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+                className="hover:text-[#4ADE80] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
               >
                 QR Scanner
               </button>
               <button
                 type="button"
                 onClick={() => jumpToSection('dress-code')}
-                className="hover:text-[#F8F4EC] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+                className="hover:text-[#F87171] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
               >
                 Event Guide
               </button>
               <button
                 type="button"
                 onClick={() => jumpToSection('rsvp')}
-                className="hover:text-[#F8F4EC] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+                className="hover:text-[#60A5FA] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
               >
                 RSVP Pass
               </button>
@@ -240,21 +240,25 @@ export default function App() {
             {/* Zone 3: Single Student Primary Action (Host access hidden from student UI) */}
             <div className="shrink-0">
               {stage === 'studio' ? (
-                <button
+                <motion.button
+                  whileHover={{ scale: 1.04 }}
+                  whileTap={{ scale: 0.96 }}
                   type="button"
                   onClick={() => setStage(guestName.trim() ? 'invitation' : 'gate')}
-                  className="px-4 py-2 rounded-lg bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold hover:bg-[#DBB162] transition-colors whitespace-nowrap shrink-0"
+                  className="px-4 py-2 rounded-lg bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] transition-colors whitespace-nowrap shrink-0 shadow-[0_6px_18px_rgba(37,99,235,0.35)]"
                 >
                   Back to Invite
-                </button>
+                </motion.button>
               ) : (
-                <button
+                <motion.button
+                  whileHover={{ scale: 1.04 }}
+                  whileTap={{ scale: 0.96 }}
                   type="button"
                   onClick={() => jumpToSection('rsvp')}
-                  className="px-4 py-2 rounded-lg bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold hover:bg-[#DBB162] transition-colors whitespace-nowrap shrink-0"
+                  className="px-4 py-2 rounded-lg bg-[#16A34A] text-white text-xs font-semibold hover:bg-[#15803D] transition-colors whitespace-nowrap shrink-0 shadow-[0_6px_18px_rgba(22,163,74,0.35)]"
                 >
                   RSVP Pass
-                </button>
+                </motion.button>
               )}
             </div>
           </div>
@@ -266,10 +270,10 @@ export default function App() {
             {stage === 'gate' && (
               <motion.div
                 key={`gate-${initialGateTab}`}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.25 }}
+                initial={{ opacity: 0, y: 14, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -12, scale: 0.985 }}
+                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
               >
                 <IntroGate
                   event={event}
@@ -287,10 +291,10 @@ export default function App() {
             {stage === 'invitation' && (
               <motion.div
                 key="invitation"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                initial={{ opacity: 0, y: 18, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
               >
                 <InvitationView
                   event={event}
@@ -315,7 +319,7 @@ export default function App() {
             {stage === 'studio' && (
               <motion.div
                 key="studio"
-                initial={{ opacity: 0, y: 8 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.25 }}
@@ -346,14 +350,14 @@ export default function App() {
         </main>
 
         {/* Quiet Editorial Footer */}
-        <footer className="border-t border-[#221D18] py-6 px-4 sm:px-6 lg:px-10">
-          <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4 text-xs text-[#8E8579]">
+        <footer className="border-t border-[#1E293B] py-6 px-4 sm:px-6 lg:px-10">
+          <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4 text-xs text-[#94A3B8]">
             <span>
               {event.collegeName} · {event.courseName} ({event.academicYear}) · {event.eventDate}
             </span>
             <span
               onClick={handleSecretFooterTap}
-              className="text-[#C89D4C] select-none"
+              className="text-[#60A5FA] hover:text-[#4ADE80] transition-colors select-none"
             >
               Designed by Pawan Kumar · Semester 3rd
             </span>

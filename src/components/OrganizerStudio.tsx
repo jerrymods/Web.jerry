@@ -26,6 +26,7 @@ import {
   verifyHostLogin,
 } from '../lib/invitationService';
 import { downloadSvgQrPoster } from '../lib/posterExport';
+import { isSupabaseConfigured } from '../lib/supabase';
 import { SUPABASE_SETUP_SQL } from '../lib/supabaseSchemaSql';
 import {
   GuestRsvp,
@@ -405,15 +406,19 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
   if (!hostCreds) {
     return (
       <section className="max-w-lg mx-auto px-4 sm:px-6 py-16">
-        <div className="border border-[#C89D4C]/30 bg-[#12100E] rounded-2xl p-8">
-          <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-[#C89D4C] mb-3">
+        <div className="relative overflow-hidden border border-[#2563EB]/40 bg-[#0D131F] rounded-2xl p-8 shadow-[0_24px_70px_rgba(37,99,235,0.2)]">
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#2563EB] via-[#22C55E] to-[#EF4444]"
+          />
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#60A5FA] mb-3">
             <Lock className="w-3.5 h-3.5" />
             Private Host Login
           </div>
-          <h1 className="font-serif text-3xl font-semibold text-[#F8F4EC] mb-2">
+          <h1 className="font-serif text-3xl font-semibold text-[#F8FAFC] mb-2">
             Host Verification
           </h1>
-          <p className="text-xs text-[#9E9589] leading-relaxed mb-6">
+          <p className="text-xs text-[#94A3B8] leading-relaxed mb-6">
             Restricted to Pawan Kumar. Enter your host username and password to manage the invitation and view registered students.
           </p>
 
@@ -421,7 +426,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
             <div>
               <label
                 htmlFor="host-username"
-                className="block text-xs uppercase tracking-[0.14em] text-[#C89D4C] mb-1.5"
+                className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#60A5FA] mb-1.5"
               >
                 Username
               </label>
@@ -433,14 +438,14 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                 value={adminUser}
                 onChange={(e) => setAdminUser(e.target.value)}
                 placeholder="Enter username"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-sm text-[#F8F4EC] placeholder-[#6E665C] focus:outline-none focus:border-[#C89D4C]"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[#080B12] border border-[#1E293B] text-sm text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:border-[#3B82F6]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="host-password"
-                className="block text-xs uppercase tracking-[0.14em] text-[#C89D4C] mb-1.5"
+                className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#4ADE80] mb-1.5"
               >
                 Password
               </label>
@@ -451,29 +456,31 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                 value={adminPass}
                 onChange={(e) => setAdminPass(e.target.value)}
                 placeholder="Enter password"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-sm text-[#F8F4EC] placeholder-[#6E665C] focus:outline-none focus:border-[#C89D4C]"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[#080B12] border border-[#1E293B] text-sm text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:border-[#22C55E]"
               />
             </div>
 
             {unlockError && (
-              <p className="text-xs text-[#F2B8B5]" role="alert">
+              <p className="text-xs text-[#F87171] font-medium" role="alert">
                 {unlockError}
               </p>
             )}
 
-            {needsSqlSetup && (
-              <div className="rounded-xl border border-[#C89D4C]/40 bg-[#18140F] p-4 space-y-3">
-                <p className="text-xs font-semibold text-[#E2BE74]">
-                  One-Time Supabase Table Setup Needed
+            {!isSupabaseConfigured && (
+              <div className="rounded-xl border border-[#2563EB]/40 bg-[#080B12] p-4 space-y-2.5 text-xs text-[#CBD5E1]">
+                <p className="font-semibold text-[#60A5FA]">
+                  Vercel Environment Variables Missing
                 </p>
-                <p className="text-xs text-[#C8C0B4] leading-relaxed">
-                  Copy the setup SQL below, open Supabase SQL Editor, paste &amp; click Run once, then sign in here.
+                <p className="leading-relaxed">
+                  Add <span className="font-mono text-[#F8FAFC]">NEXT_PUBLIC_SUPABASE_URL</span> and{' '}
+                  <span className="font-mono text-[#F8FAFC]">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</span> in{' '}
+                  <strong>Vercel → Project Settings → Environment Variables</strong>, then click <strong>Redeploy</strong>.
                 </p>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => void handleCopySql()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold hover:bg-[#DBB162]"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#16A34A] text-white text-xs font-semibold hover:bg-[#15803D]"
                   >
                     {copiedSql ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedSql ? 'SQL Copied' : 'Copy Setup SQL'}
@@ -482,7 +489,37 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                     href="https://supabase.com/dashboard/project/tcpsekvdpmckhfyfkzuy/sql/new"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#C89D4C]/40 text-xs text-[#E2BE74] hover:border-[#C89D4C]"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#3B82F6]/50 text-xs text-[#60A5FA] hover:border-[#60A5FA]"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    Open Supabase SQL Editor
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {needsSqlSetup && (
+              <div className="rounded-xl border border-[#2563EB]/40 bg-[#080B12] p-4 space-y-3">
+                <p className="text-xs font-semibold text-[#60A5FA]">
+                  One-Time Supabase Table Setup Needed
+                </p>
+                <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                  Copy the setup SQL below, open Supabase SQL Editor, paste &amp; click Run once, then sign in here.
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleCopySql()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#16A34A] text-white text-xs font-semibold hover:bg-[#15803D]"
+                  >
+                    {copiedSql ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedSql ? 'SQL Copied' : 'Copy Setup SQL'}
+                  </button>
+                  <a
+                    href="https://supabase.com/dashboard/project/tcpsekvdpmckhfyfkzuy/sql/new"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#3B82F6]/50 text-xs text-[#60A5FA] hover:border-[#60A5FA]"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     Open Supabase SQL Editor
@@ -495,14 +532,14 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
               <button
                 type="submit"
                 disabled={unlocking}
-                className="flex-1 px-5 py-3 rounded-xl bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold hover:bg-[#DBB162] transition-colors disabled:opacity-60 whitespace-nowrap"
+                className="flex-1 px-5 py-3 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] active:scale-[0.98] transition-all disabled:opacity-60 whitespace-nowrap shadow-[0_8px_22px_rgba(37,99,235,0.35)]"
               >
                 {unlocking ? 'Verifying...' : 'Unlock Host Panel'}
               </button>
               <button
                 type="button"
                 onClick={onPreviewGate}
-                className="px-4 py-3 rounded-xl border border-[#2E2821] text-xs text-[#D8D0C5] hover:border-[#C89D4C]/50 transition-colors whitespace-nowrap"
+                className="px-4 py-3 rounded-xl border border-[#EF4444]/45 text-xs font-semibold text-[#FCA5A5] hover:bg-[#DC2626]/15 hover:text-white transition-colors whitespace-nowrap"
               >
                 Cancel
               </button>
@@ -516,15 +553,15 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
   return (
     <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 py-10 pb-24">
       {/* Studio Workspace Header */}
-      <div className="flex flex-wrap items-center justify-between gap-6 border-b border-[#241F1A] pb-6 mb-8">
+      <div className="flex flex-wrap items-center justify-between gap-6 border-b border-[#1E293B] pb-6 mb-8">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-[#C89D4C] mb-1.5">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#60A5FA] mb-1.5">
             Host Control Panel · {inviteId}
           </p>
-          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F8F4EC]">
+          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F8FAFC]">
             {event.collegeName}
           </h1>
-          <p className="mt-1 text-xs text-[#9E9589]">
+          <p className="mt-1 text-xs text-[#4ADE80]">
             Signed in as {hostCreds.username} · Live registrations active
           </p>
         </div>
@@ -533,7 +570,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
           <button
             type="button"
             onClick={onPreviewGate}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#2E2821] text-xs font-medium text-[#D8D0C5] hover:border-[#C89D4C]/60 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#3B82F6]/50 bg-[#0D131F] text-xs font-semibold text-[#93C5FD] hover:border-[#60A5FA] hover:text-white transition-colors whitespace-nowrap"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             Preview Invite
@@ -541,7 +578,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
           <button
             type="button"
             onClick={handleLockHostPanel}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#7A1E2E] bg-[#7A1E2E]/20 text-xs font-medium text-[#F5EFE6] hover:bg-[#7A1E2E]/35 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#DC2626] text-xs font-semibold text-white hover:bg-[#B91C1C] transition-colors whitespace-nowrap shadow-[0_6px_18px_rgba(220,38,38,0.3)]"
           >
             <Lock className="w-3.5 h-3.5" />
             Lock &amp; Exit
@@ -550,14 +587,14 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
       </div>
 
       {/* Segmented Studio Navigation Tabs */}
-      <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#141210] border border-[#2A241E] rounded-xl mb-8">
+      <div className="inline-flex flex-wrap items-center gap-1.5 p-1 bg-[#0D131F] border border-[#1E293B] rounded-xl mb-8">
         <button
           type="button"
           onClick={() => setActiveTab('customize')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
             activeTab === 'customize'
-              ? 'bg-[#C89D4C] text-[#0C0B0A] font-semibold'
-              : 'text-[#B8B0A4] hover:text-[#F8F4EC]'
+              ? 'bg-[#2563EB] text-white shadow-[0_6px_16px_rgba(37,99,235,0.4)]'
+              : 'text-[#CBD5E1] hover:text-[#60A5FA]'
           }`}
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -566,10 +603,10 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
         <button
           type="button"
           onClick={() => setActiveTab('qr')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
             activeTab === 'qr'
-              ? 'bg-[#C89D4C] text-[#0C0B0A] font-semibold'
-              : 'text-[#B8B0A4] hover:text-[#F8F4EC]'
+              ? 'bg-[#16A34A] text-white shadow-[0_6px_16px_rgba(22,163,74,0.4)]'
+              : 'text-[#CBD5E1] hover:text-[#4ADE80]'
           }`}
         >
           <QrCode className="w-3.5 h-3.5" />
@@ -578,10 +615,10 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
         <button
           type="button"
           onClick={() => setActiveTab('rsvps')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
             activeTab === 'rsvps'
-              ? 'bg-[#C89D4C] text-[#0C0B0A] font-semibold'
-              : 'text-[#B8B0A4] hover:text-[#F8F4EC]'
+              ? 'bg-[#DC2626] text-white shadow-[0_6px_16px_rgba(220,38,38,0.4)]'
+              : 'text-[#CBD5E1] hover:text-[#F87171]'
           }`}
         >
           <Users className="w-3.5 h-3.5" />
@@ -906,15 +943,15 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#241F1A] pt-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#1E293B] pt-6">
             <div>
               {saveMessage && (
-                <p className="text-xs text-[#E2BE74] font-medium" role="status">
+                <p className="text-xs text-[#4ADE80] font-semibold" role="status">
                   {saveMessage}
                 </p>
               )}
               {saveError && (
-                <p className="text-xs text-[#F2B8B5]" role="alert">
+                <p className="text-xs text-[#F87171]" role="alert">
                   {saveError}
                 </p>
               )}
@@ -922,7 +959,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
             <button
               type="submit"
               disabled={saving}
-              className="px-7 py-3.5 rounded-xl bg-[#C89D4C] text-[#0C0B0A] text-sm font-semibold hover:bg-[#DBB162] transition-colors disabled:opacity-50 whitespace-nowrap"
+              className="px-7 py-3.5 rounded-xl bg-[#16A34A] text-white text-sm font-semibold hover:bg-[#15803D] transition-colors disabled:opacity-50 whitespace-nowrap shadow-[0_8px_24px_rgba(22,163,74,0.35)]"
             >
               {saving ? 'Saving Changes...' : 'Save & Publish Changes'}
             </button>
@@ -1003,7 +1040,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                     `${inviteId}-qr-poster.png`
                   )
                 }
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold hover:bg-[#DBB162] transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] transition-colors whitespace-nowrap shadow-[0_8px_22px_rgba(37,99,235,0.35)]"
               >
                 <Download className="w-4 h-4" />
                 Download QR Poster (PNG)
@@ -1012,7 +1049,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
               <button
                 type="button"
                 onClick={onPreviewGate}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-[#2E2821] text-xs font-medium text-[#D8D0C5] hover:border-[#C89D4C]/60 whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-[#22C55E]/45 text-xs font-semibold text-[#4ADE80] hover:bg-[#16A34A]/15 hover:text-white whitespace-nowrap"
               >
                 Test Scan-to-Invite Flow
               </button>
@@ -1026,49 +1063,49 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
         <div className="space-y-8">
           {/* 4-Column Tabular KPI Strip */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="border border-[#26211B] bg-[#12100E] rounded-xl p-5">
-              <p className="text-xs uppercase tracking-[0.14em] text-[#9E9589]">Total RSVPs</p>
-              <p className="mt-2 font-mono text-3xl font-semibold text-[#F8F4EC] tabular-nums">
+            <div className="border border-[#2563EB]/35 bg-[#0D131F] rounded-xl p-5">
+              <p className="text-xs uppercase tracking-[0.14em] text-[#60A5FA] font-semibold">Total RSVPs</p>
+              <p className="mt-2 font-mono text-3xl font-semibold text-[#F8FAFC] tabular-nums">
                 {stats.total}
               </p>
             </div>
-            <div className="border border-[#26211B] bg-[#12100E] rounded-xl p-5">
-              <p className="text-xs uppercase tracking-[0.14em] text-[#9E9589]">Attending</p>
-              <p className="mt-2 font-mono text-3xl font-semibold text-[#E2BE74] tabular-nums">
+            <div className="border border-[#16A34A]/35 bg-[#0D131F] rounded-xl p-5">
+              <p className="text-xs uppercase tracking-[0.14em] text-[#4ADE80] font-semibold">Attending</p>
+              <p className="mt-2 font-mono text-3xl font-semibold text-[#4ADE80] tabular-nums">
                 {stats.attending}
               </p>
             </div>
-            <div className="border border-[#26211B] bg-[#12100E] rounded-xl p-5">
-              <p className="text-xs uppercase tracking-[0.14em] text-[#9E9589]">Maybe</p>
-              <p className="mt-2 font-mono text-3xl font-semibold text-[#D8D0C5] tabular-nums">
+            <div className="border border-[#DC2626]/35 bg-[#0D131F] rounded-xl p-5">
+              <p className="text-xs uppercase tracking-[0.14em] text-[#F87171] font-semibold">Maybe</p>
+              <p className="mt-2 font-mono text-3xl font-semibold text-[#FCA5A5] tabular-nums">
                 {stats.maybe}
               </p>
             </div>
-            <div className="border border-[#26211B] bg-[#12100E] rounded-xl p-5">
-              <p className="text-xs uppercase tracking-[0.14em] text-[#9E9589]">
+            <div className="border border-[#2563EB]/35 bg-[#0D131F] rounded-xl p-5">
+              <p className="text-xs uppercase tracking-[0.14em] text-[#93C5FD] font-semibold">
                 Checked In at Gate
               </p>
-              <p className="mt-2 font-mono text-3xl font-semibold text-[#86EFAC] tabular-nums">
+              <p className="mt-2 font-mono text-3xl font-semibold text-[#60A5FA] tabular-nums">
                 {stats.checkedIn}
               </p>
             </div>
           </div>
 
           {/* Gate Check-In Controls */}
-          <div className="border border-[#26211B] bg-[#12100E] rounded-2xl p-6 space-y-4">
+          <div className="border border-[#1E293B] bg-[#0D131F] rounded-2xl p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h3 className="font-serif text-xl font-semibold text-[#F8F4EC]">
+                <h3 className="font-serif text-xl font-semibold text-[#F8FAFC]">
                   Party Gate Pass Verification
                 </h3>
-                <p className="text-xs text-[#9E9589]">
+                <p className="text-xs text-[#94A3B8]">
                   Scan a junior&apos;s VIP QR pass at the entrance or enter their pass code manually.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowGateScanner((prev) => !prev)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold hover:bg-[#DBB162] whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] whitespace-nowrap shadow-[0_6px_18px_rgba(37,99,235,0.35)]"
               >
                 <ScanLine className="w-4 h-4" />
                 {showGateScanner ? 'Hide Gate Scanner' : 'Open Gate QR Scanner'}
@@ -1081,20 +1118,20 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                 value={manualPassLookup}
                 onChange={(e) => setManualPassLookup(e.target.value)}
                 placeholder="Enter pass code (e.g., KCN26-SV-9F2A)"
-                className="flex-1 min-w-[220px] px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-xs font-mono text-[#F8F4EC] placeholder-[#6E665C] focus:outline-none focus:border-[#C89D4C]"
+                className="flex-1 min-w-[220px] px-3.5 py-2.5 rounded-lg bg-[#080B12] border border-[#1E293B] text-xs font-mono text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:border-[#3B82F6]"
               />
               <button
                 type="button"
                 onClick={() => void verifyAndCheckInPass(manualPassLookup)}
                 disabled={!manualPassLookup.trim()}
-                className="px-4 py-2.5 rounded-lg border border-[#C89D4C]/40 text-xs font-medium text-[#E2BE74] hover:border-[#C89D4C] disabled:opacity-40 whitespace-nowrap"
+                className="px-4 py-2.5 rounded-lg bg-[#16A34A] text-xs font-semibold text-white hover:bg-[#15803D] disabled:opacity-40 whitespace-nowrap"
               >
                 Verify &amp; Check In
               </button>
             </div>
 
             {gateFeedback && (
-              <p className="text-xs text-[#E2BE74] font-medium" role="status">
+              <p className="text-xs text-[#4ADE80] font-semibold" role="status">
                 {gateFeedback}
               </p>
             )}
@@ -1114,17 +1151,17 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[260px]">
               <div className="relative flex-1 max-w-sm">
-                <Search className="w-4 h-4 text-[#8E8579] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search name, semester, or pass code..."
-                  className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-[#12100E] border border-[#2A241E] text-xs text-[#F8F4EC] placeholder-[#6E665C] focus:outline-none focus:border-[#C89D4C]"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-[#0D131F] border border-[#1E293B] text-xs text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:border-[#3B82F6]"
                 />
               </div>
 
-              <div className="inline-flex items-center gap-1 p-1 bg-[#12100E] border border-[#2A241E] rounded-lg">
+              <div className="inline-flex items-center gap-1 p-1 bg-[#0D131F] border border-[#1E293B] rounded-lg">
                 {(
                   [
                     { id: 'all', label: 'All' },
@@ -1138,10 +1175,10 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                     key={f.id}
                     type="button"
                     onClick={() => setStatusFilter(f.id)}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                    className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
                       statusFilter === f.id
-                        ? 'bg-[#C89D4C] text-[#0C0B0A]'
-                        : 'text-[#B8B0A4] hover:text-[#F8F4EC]'
+                        ? 'bg-[#2563EB] text-white'
+                        : 'text-[#CBD5E1] hover:text-white'
                     }`}
                   >
                     {f.label}
@@ -1196,7 +1233,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveTab('qr')}
-                  className="px-5 py-2.5 rounded-lg bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold"
+                  className="px-5 py-2.5 rounded-lg bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8]"
                 >
                   Open QR Poster
                 </button>

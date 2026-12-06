@@ -13,8 +13,8 @@
   }
 
   body {
-    background-color: #0c0b0a;
-    color: #f5efe6;
+    background-color: #080b12;
+    color: #f8fafc;
   }
 }
 
@@ -25,7 +25,7 @@
 @keyframes scanSweep {
   0% {
     transform: translateY(0%);
-    opacity: 0.2;
+    opacity: 0.25;
   }
   15% {
     opacity: 1;
@@ -35,16 +35,66 @@
   }
   100% {
     transform: translateY(230px);
-    opacity: 0.2;
+    opacity: 0.25;
+  }
+}
+
+@keyframes sheenGlide {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.45;
+  }
+  70% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes orbitSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbitSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
   }
 }
 
 .animate-scan-sweep {
-  animation: scanSweep 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite alternate;
+  animation: scanSweep 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite alternate;
+}
+
+.animate-sheen-glide {
+  animation: sheenGlide 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-orbit-slow {
+  animation: orbitSpinSlow 14s linear infinite;
+}
+
+.animate-orbit-reverse {
+  animation: orbitSpinReverse 10s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-scan-sweep {
+  .animate-scan-sweep,
+  .animate-sheen-glide,
+  .animate-orbit-slow,
+  .animate-orbit-reverse {
     animation: none;
   }
   html {
