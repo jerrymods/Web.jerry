@@ -23,7 +23,6 @@ export const IntroGate: React.FC<IntroGateProps> = ({
   initialTab = 'checkin',
   onProceed,
   onScannedInviteId,
-  onOpenStudio,
 }) => {
   const [guestName, setGuestName] = useState(initialName);
   const [semester, setSemester] = useState(initialSemester || event.defaultSemester || 'Sem 1');
@@ -55,35 +54,58 @@ export const IntroGate: React.FC<IntroGateProps> = ({
         onScannedInviteId(scannedId);
       }
     } catch {
-      // Not a URL, keep current inviteId
+      // Keep current inviteId
     }
     setActiveTab('checkin');
   };
 
   return (
-    <section className="min-h-[calc(100vh-65px)] flex items-center justify-center px-4 sm:px-6 lg:px-10 py-10">
-      <div className="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 items-stretch border border-[#C89D4C]/20 bg-[#12100E] rounded-2xl overflow-hidden shadow-[0_30px_90px_rgba(0,0,0,0.65)]">
-        {/* Left Visual Crest Column */}
+    <section className="min-h-[calc(100vh-65px)] flex items-center justify-center px-4 sm:px-6 lg:px-10 py-6 sm:py-10">
+      <div className="relative max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 items-stretch border border-[#C89D4C]/30 bg-[#12100E] rounded-2xl overflow-hidden shadow-[0_32px_100px_rgba(0,0,0,0.75)]">
+        {/* Left Visual Crest Column (Compact on mobile so Name + Next stay above the fold) */}
         <motion.div
           initial={{ opacity: 0, x: -18 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="lg:col-span-5 relative bg-[#090807] p-8 sm:p-10 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-[#C89D4C]/15"
+          className="lg:col-span-5 relative bg-[#090807] p-6 sm:p-8 lg:p-10 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-[#C89D4C]/20"
         >
-          <div>
-            <p className="text-xs uppercase tracking-[0.22em] text-[#C89D4C] font-medium mb-4">
-              Official Digital Invitation Pass
-            </p>
-            <h1 className="font-serif text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold text-[#F8F4EC] leading-[1.12] text-balance">
-              {event.collegeName}
-            </h1>
-            <p className="mt-3 text-sm text-[#B8B0A4] leading-relaxed">
-              {event.courseName} · Batch {event.academicYear} · {event.eventDate}
-            </p>
+          <div className="flex lg:block items-center gap-4">
+            <div className="lg:hidden w-16 h-16 rounded-xl overflow-hidden border border-[#C89D4C]/40 bg-[#141210] shrink-0">
+              {!sealBrokenImg ? (
+                <img
+                  src="/src/assets/images/crest_nursing_emblem_1796490452821.jpg"
+                  alt="Karuna College of Nursing Seal"
+                  referrerPolicy="no-referrer"
+                  onError={() => setSealBrokenImg(true)}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center font-serif text-sm text-[#C89D4C]">
+                  KCN
+                </div>
+              )}
+            </div>
+
+            <div>
+              <p className="text-[11px] sm:text-xs uppercase tracking-[0.22em] text-[#C89D4C] font-medium mb-1.5 lg:mb-3">
+                Official Digital Invitation
+              </p>
+              <h1 className="font-serif text-2xl sm:text-4xl lg:text-[2.75rem] font-semibold text-[#F8F4EC] leading-[1.1] text-balance">
+                {event.collegeName}
+              </h1>
+              <p className="mt-1.5 lg:mt-3 text-xs sm:text-sm text-[#B8B0A4] leading-relaxed">
+                {event.courseName} · Batch {event.academicYear} · {event.eventDate} ·{' '}
+                {event.eventTime}
+              </p>
+            </div>
           </div>
 
-          <div className="my-8 flex items-center justify-center">
-            <div className="relative w-52 h-52 sm:w-60 sm:h-60 rounded-2xl overflow-hidden border border-[#C89D4C]/30 bg-[#141210]">
+          <div className="hidden lg:flex my-8 items-center justify-center relative">
+            <div
+              aria-hidden="true"
+              className="absolute w-64 h-64 rounded-full bg-[#C89D4C]/10 blur-3xl pointer-events-none"
+            />
+            <div className="relative w-60 h-60 rounded-2xl overflow-hidden border border-[#C89D4C]/35 bg-[#141210] shadow-[0_20px_60px_rgba(0,0,0,0.65)]">
               {!sealBrokenImg ? (
                 <img
                   src="/src/assets/images/crest_nursing_emblem_1796490452821.jpg"
@@ -105,7 +127,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
             </div>
           </div>
 
-          <div className="border-t border-[#2A241E] pt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#9E9589]">
+          <div className="hidden lg:flex border-t border-[#2A241E] pt-5 flex-wrap items-center justify-between gap-2 text-xs text-[#9E9589]">
             <span>Designed by Pawan Kumar · Semester 3rd</span>
             <span className="font-mono tabular-nums text-[#C89D4C]">{event.academicYear}</span>
           </div>
@@ -116,17 +138,17 @@ export const IntroGate: React.FC<IntroGateProps> = ({
           initial={{ opacity: 0, x: 18 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.6, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-          className="lg:col-span-7 p-8 sm:p-10 lg:p-12 flex flex-col justify-between"
+          className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-between bg-gradient-to-b from-[#141210] to-[#0F0D0B]"
         >
           <div>
-            {/* Segmented Mode Control inside workspace (not top bar) */}
-            <div className="inline-flex items-center gap-1 p-1 bg-[#1B1815] border border-[#2C261F] rounded-lg mb-8">
+            {/* Segmented Mode Control */}
+            <div className="inline-flex items-center gap-1 p-1 bg-[#1B1815] border border-[#2C261F] rounded-lg mb-6 sm:mb-8">
               <button
                 type="button"
                 onClick={() => setActiveTab('checkin')}
                 className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   activeTab === 'checkin'
-                    ? 'bg-[#C89D4C] text-[#0C0B0A]'
+                    ? 'bg-[#C89D4C] text-[#0C0B0A] font-semibold'
                     : 'text-[#B8B0A4] hover:text-[#F8F4EC]'
                 }`}
               >
@@ -138,7 +160,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
                 onClick={() => setActiveTab('scanner')}
                 className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   activeTab === 'scanner'
-                    ? 'bg-[#C89D4C] text-[#0C0B0A]'
+                    ? 'bg-[#C89D4C] text-[#0C0B0A] font-semibold'
                     : 'text-[#B8B0A4] hover:text-[#F8F4EC]'
                 }`}
               >
@@ -148,13 +170,13 @@ export const IntroGate: React.FC<IntroGateProps> = ({
             </div>
 
             {activeTab === 'checkin' ? (
-              <form onSubmit={handleSubmit} className="space-y-7">
+              <form onSubmit={handleSubmit} className="space-y-6">
                 <div>
                   <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F8F4EC] text-balance">
                     Unlock Your Freshers&apos; Invitation
                   </h2>
                   <p className="mt-2 text-sm text-[#B8B0A4] leading-relaxed">
-                    Enter your name below to verify your {event.courseName} junior pass and reveal your personalized gala invitation.
+                    Enter your name below to verify your {event.courseName} junior pass and open your personalized invitation.
                   </p>
                 </div>
 
@@ -162,7 +184,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
                 <div>
                   <label
                     htmlFor="guest-name-input"
-                    className="block text-xs font-medium uppercase tracking-[0.14em] text-[#C89D4C] mb-2.5"
+                    className="block text-xs font-medium uppercase tracking-[0.14em] text-[#C89D4C] mb-2"
                   >
                     Your Full Name
                   </label>
@@ -188,12 +210,12 @@ export const IntroGate: React.FC<IntroGateProps> = ({
 
                 {/* Semester Auto-Selected (Sem 1 highlighted by default) */}
                 <div>
-                  <div className="flex items-center justify-between gap-4 mb-2.5">
+                  <div className="flex items-center justify-between gap-4 mb-2">
                     <span className="text-xs font-medium uppercase tracking-[0.14em] text-[#C89D4C]">
                       Semester Selection
                     </span>
                     <span className="text-xs text-[#9E9589]">
-                      Auto-selected for incoming juniors
+                      Sem 1 auto-selected
                     </span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -225,16 +247,16 @@ export const IntroGate: React.FC<IntroGateProps> = ({
                   <span aria-hidden="true">·</span>
                   <span>{event.eventDate}</span>
                   <span aria-hidden="true">·</span>
-                  <span>Hosted by {event.hostName}</span>
+                  <span className="text-[#E2BE74]">{event.eventTime}</span>
                 </div>
 
                 {/* Primary Next Action */}
                 <div className="pt-1">
                   <button
                     type="submit"
-                    className="inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-[#C89D4C] text-[#0C0B0A] text-sm font-semibold hover:bg-[#DBB162] active:scale-[0.99] transition-all whitespace-nowrap shrink-0 shadow-[0_10px_30px_rgba(200,157,76,0.28)]"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-9 py-4 rounded-xl bg-[#C89D4C] text-[#0C0B0A] text-sm font-semibold hover:bg-[#DBB162] active:scale-[0.99] transition-all whitespace-nowrap shrink-0 shadow-[0_12px_34px_rgba(200,157,76,0.3)]"
                   >
-                    Next
+                    Next — Open Invitation
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -242,7 +264,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
             ) : (
               <div>
                 <h2 className="font-serif text-3xl font-semibold text-[#F8F4EC] mb-2">
-                  Scan Gala QR Pass
+                  Scan Invitation QR Pass
                 </h2>
                 <p className="text-sm text-[#B8B0A4] mb-5">
                   Verify the invitation QR code from your college poster or reel to unlock your personalized check-in.

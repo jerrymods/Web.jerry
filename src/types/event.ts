@@ -44,18 +44,18 @@ export const DEFAULT_INVITE_ID = 'karuna-nursing-2026';
 export const DEFAULT_INVITATION: InvitationEvent = {
   ownerId: '',
   collegeName: 'Karuna College of Nursing',
-  eventTitle: "Luminary '26: Freshers' & Dress Code Gala",
-  eventSubtitle: 'An evening of tailored elegance, music, and new beginnings for the incoming batch.',
+  eventTitle: "Freshers' Party & Dress Code Celebration",
+  eventSubtitle: 'Welcoming the incoming B.Sc. Nursing Batch 2026–27 with music, performances, and unforgettable campus memories.',
   courseName: 'B.Sc. Nursing',
   academicYear: '2026–27',
   defaultSemester: 'Sem 1',
   eventDate: '14 December 2026',
-  eventTime: '5:30 PM Onwards',
-  venue: 'Grand Auditorium, Karuna College of Nursing',
+  eventTime: '9:00 AM Onwards',
+  venue: 'Karuna College of Nursing Auditorium',
   hostName: 'Pawan Kumar',
   hostRole: 'Designer · Semester 3rd · B.Sc. Nursing',
   welcomeMessage:
-    'Welcome to Karuna College of Nursing! Join us on 14th December for an unforgettable Freshers’ celebration. Wear any dress of your choice, participate actively in stage games and performances, and enjoy delicious food & refreshments with your batchmates and seniors.',
+    'Welcome to Karuna College of Nursing! Join us on 14th December at 9:00 AM for a joyful Freshers’ celebration. Wear any dress of your choice, participate actively in stage games and performances, and enjoy snacks, lunch, and refreshments with your batchmates and seniors.',
   dressCodeTitle: 'Wear Any Dress of Your Choice',
   dressCodeDescription:
     'Apni koi bhi dress pehen ke aa sakte ho — no strict outfit restriction. Come dressed in whatever outfit makes you feel confident, festive, and party-ready!',
@@ -63,7 +63,7 @@ export const DEFAULT_INVITATION: InvitationEvent = {
   highlights: [
     '01. Wear Any Dress You Love — Zero Strict Outfit Rules',
     '02. Participate in Ramp Walk, Stage Games & Talent Rounds',
-    '03. Delicious Snacks, Refreshments & Gala Dinner Included',
+    '03. Morning Snacks, Refreshments & Feast Included',
   ],
   rsvpDeadline: '10 December 2026',
 };

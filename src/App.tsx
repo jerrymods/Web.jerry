@@ -7,7 +7,12 @@ import { InvitationView } from './components/InvitationView';
 import { OrganizerStudio } from './components/OrganizerStudio';
 import { RevealSequence } from './components/RevealSequence';
 import { auth } from './lib/firebase';
-import { fetchInvitation, loadLocalPass, sanitizeId } from './lib/invitationService';
+import {
+  fetchInvitation,
+  loadLocalPass,
+  sanitizeId,
+  submitGuestRsvp,
+} from './lib/invitationService';
 import { DEFAULT_INVITATION, DEFAULT_INVITE_ID, GuestRsvp, InvitationEvent } from './types/event';
 
 type AppStage = 'gate' | 'revealing' | 'invitation' | 'studio';
@@ -34,10 +39,13 @@ export default function App() {
   });
   const [event, setEvent] = useState<InvitationEvent>(DEFAULT_INVITATION);
   const [existsInCloud, setExistsInCloud] = useState(false);
+  const [invitationLoaded, setInvitationLoaded] = useState(false);
 
   const [guestName, setGuestName] = useState('');
   const [semester, setSemester] = useState('Sem 1');
   const [existingPass, setExistingPass] = useState<GuestRsvp | null>(null);
+  const [registeringPass, setRegisteringPass] = useState(false);
+  const [registrationError, setRegistrationError] = useState('');
 
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -50,6 +58,10 @@ export default function App() {
     });
     return unsubscribe;
   }, []);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [stage]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -77,23 +89,19 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
+    setInvitationLoaded(false);
     void fetchInvitation(inviteId)
       .then((res) => {
         if (!active) return;
         setEvent(res.event);
         setExistsInCloud(res.existsInCloud);
         setSemester(res.event.defaultSemester || 'Sem 1');
+        setInvitationLoaded(true);
       })
       .catch(() => {
-        // Fallback to defaults if offline
+        if (!active) return;
+        setInvitationLoaded(true);
       });
-
-    const cachedPass = loadLocalPass(inviteId);
-    if (cachedPass) {
-      setExistingPass(cachedPass);
-      setGuestName(cachedPass.guestName);
-      setSemester(cachedPass.semester);
-    }
 
     return () => {
       active = false;
@@ -103,6 +111,45 @@ export default function App() {
   const handleProceedFromGate = (enteredName: string, selectedSem: string) => {
     setGuestName(enteredName);
     setSemester(selectedSem);
+    setRegistrationError('');
+
+    const cached = loadLocalPass(inviteId);
+    const sameStudent =
+      cached &&
+      cached.guestName.trim().toLowerCase() === enteredName.trim().toLowerCase() &&
+      cached.semester === selectedSem;
+
+    if (sameStudent) {
+      setExistingPass(cached);
+      setRegisteringPass(false);
+    } else {
+      setExistingPass(null);
+      setRegisteringPass(true);
+      void submitGuestRsvp(inviteId, {
+        guestName: enteredName,
+        semester: selectedSem,
+        course: event.courseName,
+        batchYear: event.academicYear,
+        status: 'attending',
+        outfitVibe: 'Any Dress of Choice',
+        songRequest: '',
+        noteToSeniors: '',
+      })
+        .then((saved) => {
+          setExistingPass(saved);
+        })
+        .catch((err) => {
+          setRegistrationError(
+            err instanceof Error
+              ? err.message
+              : 'Could not save registration automatically. Please confirm RSVP below.'
+          );
+        })
+        .finally(() => {
+          setRegisteringPass(false);
+        });
+    }
+
     setStage('revealing');
   };
 
@@ -142,6 +189,10 @@ export default function App() {
       }, 150);
     } else {
       setStage('gate');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.setTimeout(() => {
+        document.getElementById('guest-name-input')?.focus();
+      }, 150);
     }
   };
 
@@ -157,7 +208,7 @@ export default function App() {
               onClick={() => setStage(guestName.trim() ? 'invitation' : 'gate')}
               className="font-serif text-lg sm:text-xl font-semibold tracking-tight text-[#F8F4EC] hover:text-[#E2BE74] transition-colors whitespace-nowrap shrink-0 text-left"
             >
-              Karuna Nursing Gala
+              Karuna College of Nursing
             </button>
 
             {/* Zone 2: Concise single-line navigation links */}
@@ -259,7 +310,12 @@ export default function App() {
                   guestName={guestName || 'Guest'}
                   semester={semester}
                   existingPass={existingPass}
-                  onPassCreated={(pass) => setExistingPass(pass)}
+                  registeringPass={registeringPass}
+                  registrationError={registrationError}
+                  onPassCreated={(pass) => {
+                    setExistingPass(pass);
+                    if (pass) setRegistrationError('');
+                  }}
                   onReplayGate={() => {
                     setInitialGateTab('checkin');
                     setStage('gate');
@@ -282,6 +338,7 @@ export default function App() {
                   inviteId={inviteId}
                   event={event}
                   existsInCloud={existsInCloud}
+                  invitationLoaded={invitationLoaded}
                   onEventUpdated={handleEventUpdated}
                   onPreviewGate={() => {
                     setInitialGateTab('checkin');

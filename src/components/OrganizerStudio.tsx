@@ -20,6 +20,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { auth, googleProvider } from '../lib/firebase';
 import {
   deleteRsvpRecord,
+  fetchRsvpsOnce,
   saveInvitation,
   subscribeRsvps,
   updateRsvpRecord,
@@ -53,6 +54,7 @@ interface OrganizerStudioProps {
   inviteId: string;
   event: InvitationEvent;
   existsInCloud: boolean;
+  invitationLoaded: boolean;
   onEventUpdated: (updated: InvitationEvent, newInviteId?: string) => void;
   onPreviewGate: () => void;
 }
@@ -66,6 +68,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
   inviteId,
   event,
   existsInCloud,
+  invitationLoaded,
   onEventUpdated,
   onPreviewGate,
 }) => {
@@ -78,7 +81,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
   const [adminPass, setAdminPass] = useState('');
   const [unlockError, setUnlockError] = useState('');
 
-  const [activeTab, setActiveTab] = useState<StudioTab>('customize');
+  const [activeTab, setActiveTab] = useState<StudioTab>('rsvps');
   const [authError, setAuthError] = useState('');
   const [signingIn, setSigningIn] = useState(false);
 
@@ -118,7 +121,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
 
   // Live RSVP listener gated strictly on hostUnlocked + authReady + verified owner/admin
   useEffect(() => {
-    if (!hostUnlocked || !authReady || !user || !canManageCurrent || !existsInCloud) {
+    if (!hostUnlocked || !authReady || !user || !canManageCurrent) {
       setRsvps([]);
       setRsvpsLoading(false);
       return;
@@ -139,7 +142,22 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
     );
 
     return unsubscribe;
-  }, [hostUnlocked, authReady, user, canManageCurrent, existsInCloud, inviteId]);
+  }, [hostUnlocked, authReady, user, canManageCurrent, inviteId]);
+
+  // Auto-initialize cloud invitation document once admin connects and cloud check has finished
+  useEffect(() => {
+    if (!hostUnlocked || !authReady || !invitationLoaded || !user || !canManageCurrent || existsInCloud) {
+      return;
+    }
+    void saveInvitation(inviteId, draft, user.uid, false)
+      .then((saved) => {
+        onEventUpdated(saved);
+      })
+      .catch(() => {
+        // Ignore auto-init failure; user can save manually
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hostUnlocked, authReady, invitationLoaded, user, canManageCurrent, existsInCloud, inviteId]);
 
   const handleHostUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -170,7 +188,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
       const cred = await signInWithPopup(auth, googleProvider);
       if (cred.user.email?.toLowerCase() !== 'pawanbhaijod111@gmail.com') {
         await signOut(auth);
-        setAuthError('Cloud access is restricted exclusively to Pawan Kumar.');
+        setAuthError('Cloud access is restricted exclusively to pawanbhaijod111@gmail.com.');
       }
     } catch (err) {
       setAuthError(
@@ -227,7 +245,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
     if (draft.highlights.length >= 6) return;
     setDraft({
       ...draft,
-      highlights: [...draft.highlights, `0${draft.highlights.length + 1}. Special Gala Moment`],
+      highlights: [...draft.highlights, `0${draft.highlights.length + 1}. Special Campus Moment`],
     });
   };
 
@@ -283,6 +301,20 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
       );
     });
   }, [rsvps, searchQuery, statusFilter]);
+
+  const handleRefreshRsvps = async () => {
+    if (!canManageCurrent) return;
+    setRsvpsLoading(true);
+    setRsvpLoadError('');
+    try {
+      const rows = await fetchRsvpsOnce(inviteId);
+      setRsvps(rows);
+    } catch (err) {
+      setRsvpLoadError(err instanceof Error ? err.message : 'Failed to load registrations.');
+    } finally {
+      setRsvpsLoading(false);
+    }
+  };
 
   const handleToggleCheckIn = async (row: GuestRsvp) => {
     await updateRsvpRecord(inviteId, row.id, { checkedIn: !row.checkedIn });
@@ -1123,15 +1155,25 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              disabled={rsvps.length === 0}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#2E2821] bg-[#12100E] text-xs font-medium text-[#D8D0C5] hover:border-[#C89D4C]/60 disabled:opacity-40 whitespace-nowrap"
-            >
-              <Download className="w-3.5 h-3.5 text-[#C89D4C]" />
-              Export CSV
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleRefreshRsvps()}
+                disabled={!canManageCurrent || rsvpsLoading}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#2E2821] bg-[#12100E] text-xs font-medium text-[#D8D0C5] hover:border-[#C89D4C]/60 disabled:opacity-40 whitespace-nowrap"
+              >
+                Refresh
+              </button>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                disabled={rsvps.length === 0}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#2E2821] bg-[#12100E] text-xs font-medium text-[#D8D0C5] hover:border-[#C89D4C]/60 disabled:opacity-40 whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5 text-[#C89D4C]" />
+                Export CSV
+              </button>
+            </div>
           </div>
 
           {rsvpLoadError && (
@@ -1140,19 +1182,23 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
             </p>
           )}
 
-          {/* Tabular RSVP List */}
+          {/* Tabular Registered Students & RSVP List */}
           <div className="border border-[#26211B] bg-[#12100E] rounded-2xl overflow-hidden">
-            {!existsInCloud ? (
+            {!canManageCurrent ? (
               <div className="p-10 text-center">
-                <p className="text-sm text-[#D8D0C5] mb-2">
-                  Publish your invitation first to start tracking live cloud RSVPs.
+                <p className="font-serif text-2xl text-[#F8F4EC] mb-2">
+                  Connect Google Account to View Registered Students
+                </p>
+                <p className="text-xs text-[#9E9589] max-w-md mx-auto mb-5">
+                  Sign in with <span className="text-[#E2BE74]">pawanbhaijod111@gmail.com</span> so the database can securely load every student&apos;s name, semester, and pass code.
                 </p>
                 <button
                   type="button"
-                  onClick={() => setActiveTab('customize')}
-                  className="mt-2 px-5 py-2.5 rounded-lg bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold"
+                  onClick={handleSignIn}
+                  disabled={signingIn}
+                  className="px-6 py-2.5 rounded-lg bg-[#C89D4C] text-[#0C0B0A] text-xs font-semibold hover:bg-[#DBB162] disabled:opacity-50"
                 >
-                  Go to Customize &amp; Publish
+                  {signingIn ? 'Connecting...' : 'Connect Host Google Account'}
                 </button>
               </div>
             ) : rsvpsLoading ? (
@@ -1163,9 +1209,11 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
               </div>
             ) : filteredRsvps.length === 0 ? (
               <div className="p-12 text-center">
-                <p className="font-serif text-2xl text-[#F8F4EC] mb-2">No RSVPs Yet</p>
+                <p className="font-serif text-2xl text-[#F8F4EC] mb-2">
+                  No Student Registrations Yet
+                </p>
                 <p className="text-xs text-[#9E9589] max-w-md mx-auto mb-5">
-                  Share your QR code poster with B.Sc. Nursing Sem 1 juniors. As soon as they unlock the invite and submit their response, they will appear here live.
+                  As soon as any junior enters their name &amp; semester and clicks Next on your invitation link, their name and semester will appear here live.
                 </p>
                 <button
                   type="button"
@@ -1180,10 +1228,10 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-[#241F1A] text-[11px] uppercase tracking-[0.14em] text-[#9E9589]">
-                      <th className="py-3.5 px-5 font-medium">Student</th>
+                      <th className="py-3.5 px-5 font-medium">Student Name</th>
                       <th className="py-3.5 px-4 font-medium">Semester</th>
                       <th className="py-3.5 px-4 font-medium">Status</th>
-                      <th className="py-3.5 px-4 font-medium">Outfit / Song</th>
+                      <th className="py-3.5 px-4 font-medium">Registered At</th>
                       <th className="py-3.5 px-4 font-medium">Pass Code</th>
                       <th className="py-3.5 px-5 font-medium text-right">Gate Actions</th>
                     </tr>
@@ -1193,13 +1241,11 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                       <tr key={row.id} className="hover:bg-[#181512] transition-colors">
                         <td className="py-3.5 px-5">
                           <p className="font-medium text-[#F8F4EC]">{row.guestName}</p>
-                          {row.noteToSeniors && (
-                            <p className="text-[11px] text-[#9E9589] mt-0.5 line-clamp-1">
-                              {row.noteToSeniors}
-                            </p>
-                          )}
+                          <p className="text-[11px] text-[#9E9589] mt-0.5">
+                            {row.course} · {row.batchYear}
+                          </p>
                         </td>
-                        <td className="py-3.5 px-4 text-[#D8D0C5] whitespace-nowrap">
+                        <td className="py-3.5 px-4 text-[#E2BE74] font-medium whitespace-nowrap">
                           {row.semester}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
@@ -1219,13 +1265,15 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                               : 'Declined'}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 text-[#B8B0A4] max-w-[220px]">
-                          <p className="truncate">{row.outfitVibe || '—'}</p>
-                          {row.songRequest && (
-                            <p className="text-[11px] text-[#8E8579] truncate">
-                              DJ: {row.songRequest}
-                            </p>
-                          )}
+                        <td className="py-3.5 px-4 text-[#B8B0A4] tabular-nums whitespace-nowrap">
+                          {row.createdAtMillis
+                            ? new Date(row.createdAtMillis).toLocaleString([], {
+                                day: '2-digit',
+                                month: 'short',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })
+                            : 'Just now'}
                         </td>
                         <td className="py-3.5 px-4 font-mono tabular-nums text-[#C8C0B4] whitespace-nowrap">
                           {row.passCode}

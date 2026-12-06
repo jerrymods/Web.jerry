@@ -3,6 +3,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   limit,
   onSnapshot,
   orderBy,
@@ -165,9 +166,9 @@ export async function submitGuestRsvp(
   const docPayload = {
     inviteId: safeInviteId,
     guestName: clip(input.guestName, 80),
-    semester: clip(input.semester || 'Sem 1', 30),
-    course: clip(input.course || 'B.Sc. Nursing', 60),
-    batchYear: clip(input.batchYear || '2026–27', 30),
+    semester: clip(input.semester, 30) || 'Sem 1',
+    course: clip(input.course, 60) || 'B.Sc. Nursing',
+    batchYear: clip(input.batchYear, 30) || '2026–27',
     status: input.status,
     outfitVibe: clip(input.outfitVibe || '', 120),
     songRequest: clip(input.songRequest || '', 120),
@@ -236,6 +237,40 @@ export function subscribeRsvps(
       }
     }
   );
+}
+
+export async function fetchRsvpsOnce(inviteId: string): Promise<GuestRsvp[]> {
+  const safeInviteId = sanitizeId(inviteId);
+  const path = `invitations/${safeInviteId}/rsvps`;
+  try {
+    const q = query(
+      collection(db, 'invitations', safeInviteId, 'rsvps'),
+      orderBy('createdAt', 'desc'),
+      limit(250)
+    );
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map((docSnap) => {
+      const d = docSnap.data();
+      const ts = d.createdAt as Timestamp | undefined;
+      return {
+        id: docSnap.id,
+        inviteId: String(d.inviteId ?? safeInviteId),
+        guestName: String(d.guestName ?? ''),
+        semester: String(d.semester ?? 'Sem 1'),
+        course: String(d.course ?? 'B.Sc. Nursing'),
+        batchYear: String(d.batchYear ?? '2026–27'),
+        status: (d.status as RsvpStatus) ?? 'attending',
+        outfitVibe: String(d.outfitVibe ?? ''),
+        songRequest: String(d.songRequest ?? ''),
+        noteToSeniors: String(d.noteToSeniors ?? ''),
+        checkedIn: Boolean(d.checkedIn),
+        passCode: String(d.passCode ?? ''),
+        createdAtMillis: ts?.toMillis ? ts.toMillis() : Date.now(),
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
 }
 
 export async function updateRsvpRecord(

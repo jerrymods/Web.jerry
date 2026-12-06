@@ -24,6 +24,8 @@ interface InvitationViewProps {
   guestName: string;
   semester: string;
   existingPass: GuestRsvp | null;
+  registeringPass?: boolean;
+  registrationError?: string;
   onPassCreated: (rsvp: GuestRsvp | null) => void;
   onReplayGate: () => void;
 }
@@ -34,6 +36,8 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
   guestName,
   semester,
   existingPass,
+  registeringPass = false,
+  registrationError,
   onPassCreated,
   onReplayGate,
 }) => {
@@ -72,11 +76,11 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
   // Dynamic Countdown to Dec 14
   const countdownText = useMemo(() => {
     const parsed = Date.parse(event.eventDate);
-    const target = Number.isNaN(parsed) ? new Date('2026-12-14T17:30:00').getTime() : parsed;
+    const target = Number.isNaN(parsed) ? new Date('2026-12-14T09:00:00').getTime() : parsed;
     const diffMs = target - Date.now();
     if (diffMs <= 0) return 'Celebration Day';
     const days = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-    return `${days} ${days === 1 ? 'Day' : 'Days'} Away`;
+    return `${days} ${days === 1 ? 'Day' : 'Days'} Remaining`;
   }, [event.eventDate]);
 
   const handleRsvpSubmit = async (e: React.FormEvent) => {
@@ -137,16 +141,16 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
 
   return (
     <div className="pb-20">
-      {/* Hero Section with 3D Interactive Invitation Card */}
+      {/* Main Front Invitation Card (Always starts at top of viewport) */}
       <section className="relative overflow-hidden border-b border-[#241F1A]">
         <div className="absolute inset-0">
           {!heroImgFailed ? (
             <img
               src="/src/assets/images/hero_gala_backdrop_1796490453026.jpg"
-              alt="Karuna College of Nursing Gala Banquet Hall"
+              alt="Karuna College of Nursing Celebration Hall"
               referrerPolicy="no-referrer"
               onError={() => setHeroImgFailed(true)}
-              className="w-full h-full object-cover opacity-35"
+              className="w-full h-full object-cover opacity-30"
             />
           ) : (
             <div className="w-full h-full bg-gradient-to-br from-[#1B1410] via-[#0C0B0A] to-[#170C0F]" />
@@ -157,99 +161,102 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
           />
         </div>
 
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 pt-12 pb-14">
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 pt-8 sm:pt-12 pb-14">
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
+            initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
             style={{ perspective: 1200 }}
             onPointerMove={handleCardPointerMove}
             onPointerLeave={handleCardPointerLeave}
           >
             <motion.div
               style={{ rotateX, rotateY }}
-              className="mx-auto max-w-4xl rounded-2xl border border-[#C89D4C]/45 bg-[#F8F4EC] text-[#1A1715] p-8 sm:p-12 lg:p-14 shadow-[0_32px_90px_rgba(0,0,0,0.75)]"
+              className="mx-auto max-w-4xl rounded-2xl border border-[#C89D4C]/55 bg-gradient-to-b from-[#FCF9F2] to-[#F2EAD9] text-[#1A1715] p-4 sm:p-6 shadow-[0_32px_100px_rgba(0,0,0,0.8)]"
             >
-              {/* Top Institutional Line (Zero-Pill Metadata) */}
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#1A1715]/15 pb-5">
-                <div className="flex flex-wrap items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-[#7A1E2E]">
-                  <span>{event.collegeName}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{event.courseName}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="tabular-nums">{event.academicYear}</span>
-                </div>
-                <span className="font-mono text-xs tabular-nums text-[#6E6458]">
-                  {event.eventDate}
-                </span>
-              </div>
-
-              {/* Personal Guest Salutation */}
-              <div className="py-8 sm:py-10 text-center">
-                <p className="text-xs uppercase tracking-[0.24em] text-[#8F6A22] font-semibold mb-3">
-                  Cordially Invited · {semester}
-                </p>
-                <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold text-[#1A1715] leading-[1.08] text-balance">
-                  Dear {guestName},
-                </h1>
-                <h2 className="mt-4 font-serif italic text-2xl sm:text-3xl text-[#7A1E2E] text-balance">
-                  {event.eventTitle}
-                </h2>
-                <p className="mt-4 max-w-xl mx-auto text-sm sm:text-base text-[#4A433B] leading-relaxed">
-                  {event.eventSubtitle}
-                </p>
-              </div>
-
-              {/* Signature & Primary Action */}
-              <div className="border-t border-[#1A1715]/15 pt-6 flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-full overflow-hidden border border-[#8F6A22]/40 shrink-0 bg-[#141210]">
-                    {!sealImgFailed ? (
-                      <img
-                        src="/src/assets/images/crest_nursing_emblem_1796490452821.jpg"
-                        alt="Nursing Gala Wax Seal"
-                        referrerPolicy="no-referrer"
-                        onError={() => setSealImgFailed(true)}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-xs font-serif text-[#C89D4C]">
-                        KCN
-                      </div>
-                    )}
+              {/* Inner Double-Line Gold Frame */}
+              <div className="relative rounded-xl border border-[#A67C2E]/35 p-6 sm:p-10 lg:p-12">
+                {/* Top Institutional Line (Zero-Pill Metadata) */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1A1715]/15 pb-5">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#7A1E2E]">
+                    <span>{event.collegeName}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{event.courseName}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="tabular-nums">{event.academicYear}</span>
                   </div>
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.14em] text-[#6E6458]">
-                      Hosted &amp; Designed By
-                    </p>
-                    <p className="text-sm font-semibold text-[#1A1715]">{event.hostName}</p>
-                    {event.hostRole && (
-                      <p className="text-xs text-[#6E6458]">{event.hostRole}</p>
-                    )}
-                  </div>
+                  <span className="font-mono text-xs font-medium tabular-nums text-[#5E5449]">
+                    {event.eventDate} · {event.eventTime}
+                  </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={onReplayGate}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#1A1715]/20 text-xs font-medium text-[#4A433B] hover:border-[#1A1715]/50 hover:text-[#1A1715] transition-colors whitespace-nowrap"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    Change Name
-                  </button>
-                  <a
-                    href="#rsvp"
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#7A1E2E] text-[#F8F4EC] text-xs font-semibold hover:bg-[#912437] transition-colors whitespace-nowrap"
-                  >
-                    {existingPass ? 'View VIP QR Pass' : 'Confirm Attendance'}
-                  </a>
+                {/* Personal Guest Salutation */}
+                <div className="py-8 sm:py-10 text-center">
+                  <p className="text-xs uppercase tracking-[0.26em] text-[#8F6A22] font-semibold mb-3">
+                    Cordially Invited · {semester}
+                  </p>
+                  <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold text-[#1A1715] leading-[1.08] text-balance">
+                    Dear {guestName},
+                  </h1>
+                  <h2 className="mt-4 font-serif italic text-2xl sm:text-3xl text-[#7A1E2E] text-balance">
+                    {event.eventTitle}
+                  </h2>
+                  <p className="mt-4 max-w-xl mx-auto text-sm sm:text-base text-[#4A433B] leading-relaxed">
+                    {event.eventSubtitle}
+                  </p>
+                </div>
+
+                {/* Signature & Primary Action */}
+                <div className="border-t border-[#1A1715]/15 pt-6 flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-12 h-12 rounded-full overflow-hidden border border-[#8F6A22]/45 shrink-0 bg-[#141210]">
+                      {!sealImgFailed ? (
+                        <img
+                          src="/src/assets/images/crest_nursing_emblem_1796490452821.jpg"
+                          alt="Karuna College of Nursing Wax Seal"
+                          referrerPolicy="no-referrer"
+                          onError={() => setSealImgFailed(true)}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-xs font-serif text-[#C89D4C]">
+                          KCN
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-[#6E6458]">
+                        Hosted &amp; Designed By
+                      </p>
+                      <p className="text-sm font-semibold text-[#1A1715]">{event.hostName}</p>
+                      {event.hostRole && (
+                        <p className="text-xs text-[#6E6458]">{event.hostRole}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={onReplayGate}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#1A1715]/20 text-xs font-medium text-[#4A433B] hover:border-[#1A1715]/50 hover:text-[#1A1715] transition-colors whitespace-nowrap"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      Change Name
+                    </button>
+                    <a
+                      href="#rsvp"
+                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#7A1E2E] text-[#F8F4EC] text-xs font-semibold hover:bg-[#912437] transition-colors whitespace-nowrap shadow-sm"
+                    >
+                      {existingPass || registeringPass ? 'View VIP QR Pass' : 'Confirm Attendance'}
+                    </a>
+                  </div>
                 </div>
               </div>
             </motion.div>
           </motion.div>
 
-          {/* 4-Column Event Logistics Strip */}
+          {/* 4-Column Event Logistics Strip Below Front Card */}
           <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto">
             <div className="border border-[#2A241E] bg-[#12100E] rounded-xl p-5">
               <div className="flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#C89D4C] mb-1.5">
@@ -270,7 +277,7 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
               <p className="text-base font-semibold text-[#F8F4EC] tabular-nums">
                 {event.eventTime}
               </p>
-              <p className="mt-1 text-xs text-[#9E9589]">Gates open 30 mins prior</p>
+              <p className="mt-1 text-xs text-[#9E9589]">Morning arrival by 8:30 AM</p>
             </div>
 
             <div className="border border-[#2A241E] bg-[#12100E] rounded-xl p-5">
@@ -328,13 +335,13 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
           <div className="border border-[#2A241E] bg-[#12100E] rounded-2xl p-6 sm:p-7">
             <div className="flex items-center gap-2.5 text-xs uppercase tracking-[0.18em] text-[#C89D4C] mb-3">
               <Utensils className="w-4 h-4" />
-              03 · Food &amp; Dinner
+              03 · Food &amp; Refreshments
             </div>
             <h3 className="font-serif text-2xl font-semibold text-[#F8F4EC] mb-2.5">
-              Snacks &amp; Dinner Included
+              Snacks &amp; Feast Included
             </h3>
             <p className="text-sm text-[#C8C0B4] leading-relaxed">
-              Party mein khane-peene ka poora intezam rahega — delicious snacks, refreshments, and a full gala dinner will be served for all students.
+              Party mein khane-peene ka poora intezam rahega — delicious morning snacks, refreshments, and lunch feast will be served for all students.
             </p>
           </div>
         </div>
@@ -351,7 +358,7 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
             <div className="flex flex-wrap items-start justify-between gap-6 border-b border-[#241F1A] pb-6">
               <div>
                 <p className="text-xs uppercase tracking-[0.2em] text-[#C89D4C] mb-2">
-                  RSVP Confirmed · Official Gate Pass
+                  RSVP Confirmed · Official Entry Pass
                 </p>
                 <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F8F4EC]">
                   {existingPass.guestName}
@@ -395,7 +402,7 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
                 </div>
 
                 <p className="text-xs text-[#9E9589] leading-relaxed">
-                  Present this QR pass at {event.venue} on {event.eventDate}. No account or Google login is needed.
+                  Present this QR pass at {event.venue} on {event.eventDate} ({event.eventTime}). No account or Google login is needed.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -511,9 +518,9 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
                 </div>
               </div>
 
-              {submitError && (
+              {(submitError || registrationError) && (
                 <p className="text-xs text-[#F2B8B5]" role="alert">
-                  {submitError}
+                  {submitError || registrationError}
                 </p>
               )}
 
@@ -523,10 +530,10 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
                 </p>
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || registeringPass}
                   className="px-7 py-3.5 rounded-xl bg-[#C89D4C] text-[#0C0B0A] text-sm font-semibold hover:bg-[#DBB162] transition-colors disabled:opacity-60 whitespace-nowrap"
                 >
-                  {submitting ? 'Generating Pass...' : 'Confirm RSVP & Get Pass'}
+                  {submitting || registeringPass ? 'Generating Pass...' : 'Confirm RSVP & Get Pass'}
                 </button>
               </div>
             </form>
