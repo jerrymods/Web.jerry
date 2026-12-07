@@ -143,9 +143,9 @@ export const QrScannerPanel: React.FC<QrScannerPanelProps> = ({
 
   return (
     <div className="space-y-5">
-      <div className="relative overflow-hidden rounded-xl border border-[#2563EB]/35 bg-[#080B12] p-6 flex flex-col items-center justify-center min-h-[260px]">
+      <div className="relative overflow-hidden rounded-xl border border-white/15 bg-[#090A0F] p-6 flex flex-col items-center justify-center min-h-[260px] shadow-[inset_0_4px_18px_rgba(0,0,0,0.75)]">
         {cameraActive ? (
-          <div className="relative w-full max-w-[260px] aspect-square overflow-hidden rounded-lg border-2 border-[#3B82F6]/60">
+          <div className="relative w-full max-w-[260px] aspect-square overflow-hidden rounded-lg border border-white/35">
             <video
               ref={videoRef}
               playsInline
@@ -154,18 +154,18 @@ export const QrScannerPanel: React.FC<QrScannerPanelProps> = ({
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-[#4ADE80] shadow-[0_0_16px_3px_rgba(74,222,128,0.9)] animate-scan-sweep"
+              className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-white shadow-[0_0_16px_3px_rgba(255,255,255,0.9)] animate-scan-sweep"
             />
-            <div className="pointer-events-none absolute inset-3 border border-[#60A5FA]/45 rounded" />
+            <div className="pointer-events-none absolute inset-3 border border-white/40 rounded" />
           </div>
         ) : (
           <div className="relative flex flex-col items-center">
-            <div className="relative p-4 rounded-xl bg-[#F8FAFC] border-2 border-[#2563EB]/45 shadow-[0_12px_32px_rgba(37,99,235,0.2)]">
+            <div className="relative p-4 rounded-xl bg-white border border-white/30 shadow-[0_14px_32px_rgba(0,0,0,0.65)]">
               <QRCodeSVG
                 value={sampleValue}
                 size={168}
-                bgColor="#F8FAFC"
-                fgColor="#0F172A"
+                bgColor="#FFFFFF"
+                fgColor="#090A0F"
                 level="M"
               />
               {simulatingScan && (
@@ -175,7 +175,7 @@ export const QrScannerPanel: React.FC<QrScannerPanelProps> = ({
                 />
               )}
             </div>
-            <p className="mt-4 text-xs text-[#CBD5E1] text-center max-w-xs">
+            <p className="mt-4 text-xs text-white/75 text-center max-w-xs">
               {mode === 'invite'
                 ? 'Point your camera at the invitation QR poster, upload a screenshot, or tap Scan Pass below.'
                 : 'Point the gate camera at a student VIP pass QR code to verify and mark attendance.'}
@@ -186,12 +186,12 @@ export const QrScannerPanel: React.FC<QrScannerPanelProps> = ({
       </div>
 
       {cameraError && (
-        <p className="text-xs text-[#F87171] font-medium leading-relaxed" role="alert">
+        <p className="text-xs text-white/90 font-medium leading-relaxed" role="alert">
           {cameraError}
         </p>
       )}
       {scanMessage && (
-        <p className="text-xs text-[#4ADE80] font-semibold" role="status">
+        <p className="text-xs text-white font-semibold" role="status">
           {scanMessage}
         </p>
       )}
@@ -201,7 +201,7 @@ export const QrScannerPanel: React.FC<QrScannerPanelProps> = ({
           <button
             type="button"
             onClick={startCamera}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] active:scale-95 transition-all whitespace-nowrap shrink-0 shadow-[0_6px_18px_rgba(37,99,235,0.35)]"
+            className="btn-3d-blue inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold text-white whitespace-nowrap shrink-0"
           >
             <Camera className="w-4 h-4" />
             Open Camera Scanner
@@ -210,7 +210,7 @@ export const QrScannerPanel: React.FC<QrScannerPanelProps> = ({
           <button
             type="button"
             onClick={stopCamera}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#DC2626] text-white text-xs font-semibold hover:bg-[#B91C1C] active:scale-95 transition-all whitespace-nowrap shrink-0 shadow-[0_6px_18px_rgba(220,38,38,0.35)]"
+            className="btn-3d-red inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold text-white whitespace-nowrap shrink-0"
           >
             <CameraOff className="w-4 h-4" />
             Stop Camera
@@ -220,9 +220,9 @@ export const QrScannerPanel: React.FC<QrScannerPanelProps> = ({
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#3B82F6]/45 bg-[#0F172A] text-[#93C5FD] text-xs font-semibold hover:border-[#60A5FA] hover:text-white active:scale-95 transition-all whitespace-nowrap shrink-0"
+          className="btn-3d-slate inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold text-white whitespace-nowrap shrink-0"
         >
-          <Upload className="w-4 h-4 text-[#60A5FA]" />
+          <Upload className="w-4 h-4" />
           Upload QR Image
         </button>
         <input
@@ -238,7 +238,7 @@ export const QrScannerPanel: React.FC<QrScannerPanelProps> = ({
             type="button"
             onClick={handleInteractiveDemoScan}
             disabled={simulatingScan}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#16A34A] text-white text-xs font-semibold hover:bg-[#15803D] active:scale-95 transition-all disabled:opacity-60 whitespace-nowrap shrink-0 shadow-[0_6px_18px_rgba(22,163,74,0.35)]"
+            className="btn-3d-green inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-semibold text-white disabled:opacity-60 whitespace-nowrap shrink-0"
           >
             <ScanLine className="w-4 h-4" />
             {simulatingScan ? 'Verifying Pass...' : 'Scan Pass Now'}

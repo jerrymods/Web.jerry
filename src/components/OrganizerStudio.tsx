@@ -406,19 +406,15 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
   if (!hostCreds) {
     return (
       <section className="max-w-lg mx-auto px-4 sm:px-6 py-16">
-        <div className="relative overflow-hidden border border-[#2563EB]/40 bg-[#0D131F] rounded-2xl p-8 shadow-[0_24px_70px_rgba(37,99,235,0.2)]">
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#2563EB] via-[#22C55E] to-[#EF4444]"
-          />
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#60A5FA] mb-3">
-            <Lock className="w-3.5 h-3.5" />
+        <div className="card-3d-dark rounded-2xl p-8">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-white/75 mb-3">
+            <Lock className="w-3.5 h-3.5 text-white" />
             Private Host Login
           </div>
-          <h1 className="font-serif text-3xl font-semibold text-[#F8FAFC] mb-2">
+          <h1 className="font-serif text-3xl font-semibold text-white mb-2">
             Host Verification
           </h1>
-          <p className="text-xs text-[#94A3B8] leading-relaxed mb-6">
+          <p className="text-xs text-white/70 leading-relaxed mb-6">
             Restricted to Pawan Kumar. Enter your host username and password to manage the invitation and view registered students.
           </p>
 
@@ -426,7 +422,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
             <div>
               <label
                 htmlFor="host-username"
-                className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#60A5FA] mb-1.5"
+                className="block text-xs font-semibold uppercase tracking-[0.14em] text-white/85 mb-1.5"
               >
                 Username
               </label>
@@ -438,14 +434,14 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                 value={adminUser}
                 onChange={(e) => setAdminUser(e.target.value)}
                 placeholder="Enter username"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-[#080B12] border border-[#1E293B] text-sm text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:border-[#3B82F6]"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[#090A0F] border border-white/20 text-sm text-white placeholder-white/40 focus:outline-none focus:border-white/60"
               />
             </div>
 
             <div>
               <label
                 htmlFor="host-password"
-                className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#4ADE80] mb-1.5"
+                className="block text-xs font-semibold uppercase tracking-[0.14em] text-white/85 mb-1.5"
               >
                 Password
               </label>
@@ -456,31 +452,31 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                 value={adminPass}
                 onChange={(e) => setAdminPass(e.target.value)}
                 placeholder="Enter password"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-[#080B12] border border-[#1E293B] text-sm text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:border-[#22C55E]"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[#090A0F] border border-white/20 text-sm text-white placeholder-white/40 focus:outline-none focus:border-white/60"
               />
             </div>
 
             {unlockError && (
-              <p className="text-xs text-[#F87171] font-medium" role="alert">
+              <p className="text-xs text-white/90 underline underline-offset-4" role="alert">
                 {unlockError}
               </p>
             )}
 
             {!isSupabaseConfigured && (
-              <div className="rounded-xl border border-[#2563EB]/40 bg-[#080B12] p-4 space-y-2.5 text-xs text-[#CBD5E1]">
-                <p className="font-semibold text-[#60A5FA]">
+              <div className="rounded-xl border border-white/15 bg-[#090A0F] p-4 space-y-2.5 text-xs text-white/80">
+                <p className="font-semibold text-white">
                   Vercel Environment Variables Missing
                 </p>
                 <p className="leading-relaxed">
-                  Add <span className="font-mono text-[#F8FAFC]">NEXT_PUBLIC_SUPABASE_URL</span> and{' '}
-                  <span className="font-mono text-[#F8FAFC]">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</span> in{' '}
+                  Add <span className="font-mono text-white">NEXT_PUBLIC_SUPABASE_URL</span> and{' '}
+                  <span className="font-mono text-white">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</span> in{' '}
                   <strong>Vercel → Project Settings → Environment Variables</strong>, then click <strong>Redeploy</strong>.
                 </p>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => void handleCopySql()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#16A34A] text-white text-xs font-semibold hover:bg-[#15803D]"
+                    className="btn-3d-green inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white"
                   >
                     {copiedSql ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedSql ? 'SQL Copied' : 'Copy Setup SQL'}
@@ -489,7 +485,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                     href="https://supabase.com/dashboard/project/tcpsekvdpmckhfyfkzuy/sql/new"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#3B82F6]/50 text-xs text-[#60A5FA] hover:border-[#60A5FA]"
+                    className="btn-3d-blue inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     Open Supabase SQL Editor
@@ -499,18 +495,18 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
             )}
 
             {needsSqlSetup && (
-              <div className="rounded-xl border border-[#2563EB]/40 bg-[#080B12] p-4 space-y-3">
-                <p className="text-xs font-semibold text-[#60A5FA]">
+              <div className="rounded-xl border border-white/15 bg-[#090A0F] p-4 space-y-3">
+                <p className="text-xs font-semibold text-white">
                   One-Time Supabase Table Setup Needed
                 </p>
-                <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                <p className="text-xs text-white/75 leading-relaxed">
                   Copy the setup SQL below, open Supabase SQL Editor, paste &amp; click Run once, then sign in here.
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => void handleCopySql()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#16A34A] text-white text-xs font-semibold hover:bg-[#15803D]"
+                    className="btn-3d-green inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-white"
                   >
                     {copiedSql ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedSql ? 'SQL Copied' : 'Copy Setup SQL'}
@@ -519,7 +515,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                     href="https://supabase.com/dashboard/project/tcpsekvdpmckhfyfkzuy/sql/new"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#3B82F6]/50 text-xs text-[#60A5FA] hover:border-[#60A5FA]"
+                    className="btn-3d-blue inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-white"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     Open Supabase SQL Editor
@@ -532,14 +528,14 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
               <button
                 type="submit"
                 disabled={unlocking}
-                className="flex-1 px-5 py-3 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] active:scale-[0.98] transition-all disabled:opacity-60 whitespace-nowrap shadow-[0_8px_22px_rgba(37,99,235,0.35)]"
+                className="btn-3d-blue flex-1 px-5 py-3 rounded-xl text-xs font-semibold text-white disabled:opacity-60 whitespace-nowrap"
               >
                 {unlocking ? 'Verifying...' : 'Unlock Host Panel'}
               </button>
               <button
                 type="button"
                 onClick={onPreviewGate}
-                className="px-4 py-3 rounded-xl border border-[#EF4444]/45 text-xs font-semibold text-[#FCA5A5] hover:bg-[#DC2626]/15 hover:text-white transition-colors whitespace-nowrap"
+                className="btn-3d-red px-4 py-3 rounded-xl text-xs font-semibold text-white whitespace-nowrap"
               >
                 Cancel
               </button>
@@ -553,15 +549,15 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
   return (
     <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 py-10 pb-24">
       {/* Studio Workspace Header */}
-      <div className="flex flex-wrap items-center justify-between gap-6 border-b border-[#1E293B] pb-6 mb-8">
+      <div className="flex flex-wrap items-center justify-between gap-6 border-b border-white/10 pb-6 mb-8">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#60A5FA] mb-1.5">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/75 mb-1.5">
             Host Control Panel · {inviteId}
           </p>
-          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F8FAFC]">
+          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-white">
             {event.collegeName}
           </h1>
-          <p className="mt-1 text-xs text-[#4ADE80]">
+          <p className="mt-1 text-xs text-white/70">
             Signed in as {hostCreds.username} · Live registrations active
           </p>
         </div>
@@ -570,7 +566,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
           <button
             type="button"
             onClick={onPreviewGate}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#3B82F6]/50 bg-[#0D131F] text-xs font-semibold text-[#93C5FD] hover:border-[#60A5FA] hover:text-white transition-colors whitespace-nowrap"
+            className="btn-3d-blue inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white whitespace-nowrap"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             Preview Invite
@@ -578,7 +574,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
           <button
             type="button"
             onClick={handleLockHostPanel}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#DC2626] text-xs font-semibold text-white hover:bg-[#B91C1C] transition-colors whitespace-nowrap shadow-[0_6px_18px_rgba(220,38,38,0.3)]"
+            className="btn-3d-red inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white whitespace-nowrap"
           >
             <Lock className="w-3.5 h-3.5" />
             Lock &amp; Exit
@@ -586,15 +582,13 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
         </div>
       </div>
 
-      {/* Segmented Studio Navigation Tabs */}
-      <div className="inline-flex flex-wrap items-center gap-1.5 p-1 bg-[#0D131F] border border-[#1E293B] rounded-xl mb-8">
+      {/* Segmented 3D Studio Navigation Tabs */}
+      <div className="inline-flex flex-wrap items-center gap-2 p-1.5 bg-[#0D1017] border border-white/10 rounded-xl mb-8">
         <button
           type="button"
           onClick={() => setActiveTab('customize')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-            activeTab === 'customize'
-              ? 'bg-[#2563EB] text-white shadow-[0_6px_16px_rgba(37,99,235,0.4)]'
-              : 'text-[#CBD5E1] hover:text-[#60A5FA]'
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
+            activeTab === 'customize' ? 'btn-3d-blue' : 'text-white/75 hover:text-white transition-colors'
           }`}
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -603,10 +597,8 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
         <button
           type="button"
           onClick={() => setActiveTab('qr')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-            activeTab === 'qr'
-              ? 'bg-[#16A34A] text-white shadow-[0_6px_16px_rgba(22,163,74,0.4)]'
-              : 'text-[#CBD5E1] hover:text-[#4ADE80]'
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
+            activeTab === 'qr' ? 'btn-3d-green' : 'text-white/75 hover:text-white transition-colors'
           }`}
         >
           <QrCode className="w-3.5 h-3.5" />
@@ -615,10 +607,8 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
         <button
           type="button"
           onClick={() => setActiveTab('rsvps')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-            activeTab === 'rsvps'
-              ? 'bg-[#DC2626] text-white shadow-[0_6px_16px_rgba(220,38,38,0.4)]'
-              : 'text-[#CBD5E1] hover:text-[#F87171]'
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
+            activeTab === 'rsvps' ? 'btn-3d-red' : 'text-white/75 hover:text-white transition-colors'
           }`}
         >
           <Users className="w-3.5 h-3.5" />
@@ -631,14 +621,14 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
         <form onSubmit={handleSaveInvitation} className="space-y-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Host & College Info */}
-            <div className="border border-[#26211B] bg-[#12100E] rounded-2xl p-6 sm:p-8 space-y-5">
-              <h2 className="font-serif text-2xl font-semibold text-[#F8F4EC] border-b border-[#241F1A] pb-3">
+            <div className="card-3d-dark rounded-2xl p-6 sm:p-8 space-y-5">
+              <h2 className="font-serif text-2xl font-semibold text-white border-b border-white/10 pb-3">
                 Host, College &amp; Course Details
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs uppercase tracking-[0.12em] text-[#C89D4C] mb-1.5">
+                  <label className="block text-xs uppercase tracking-[0.12em] text-white/80 mb-1.5">
                     Your Name (Host Name)
                   </label>
                   <input
@@ -648,11 +638,11 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                     value={draft.hostName}
                     onChange={(e) => setDraft({ ...draft, hostName: e.target.value })}
                     placeholder="e.g., Pawan Kumar"
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-sm text-[#F8F4EC] focus:outline-none focus:border-[#C89D4C]"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#090A0F] border border-white/20 text-sm text-white focus:outline-none focus:border-white/60"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs uppercase tracking-[0.12em] text-[#C89D4C] mb-1.5">
+                  <label className="block text-xs uppercase tracking-[0.12em] text-white/80 mb-1.5">
                     Host Title / Role
                   </label>
                   <input
@@ -660,13 +650,13 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                     maxLength={100}
                     value={draft.hostRole}
                     onChange={(e) => setDraft({ ...draft, hostRole: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-sm text-[#F8F4EC] focus:outline-none focus:border-[#C89D4C]"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#090A0F] border border-white/20 text-sm text-white focus:outline-none focus:border-white/60"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs uppercase tracking-[0.12em] text-[#C89D4C] mb-1.5">
+                <label className="block text-xs uppercase tracking-[0.12em] text-white/80 mb-1.5">
                   College Name
                 </label>
                 <input
@@ -675,13 +665,13 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                   maxLength={120}
                   value={draft.collegeName}
                   onChange={(e) => setDraft({ ...draft, collegeName: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-sm text-[#F8F4EC] focus:outline-none focus:border-[#C89D4C]"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#090A0F] border border-white/20 text-sm text-white focus:outline-none focus:border-white/60"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs uppercase tracking-[0.12em] text-[#C89D4C] mb-1.5">
+                  <label className="block text-xs uppercase tracking-[0.12em] text-white/80 mb-1.5">
                     Course
                   </label>
                   <input
@@ -690,11 +680,11 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                     maxLength={80}
                     value={draft.courseName}
                     onChange={(e) => setDraft({ ...draft, courseName: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-sm text-[#F8F4EC] focus:outline-none focus:border-[#C89D4C]"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#090A0F] border border-white/20 text-sm text-white focus:outline-none focus:border-white/60"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs uppercase tracking-[0.12em] text-[#C89D4C] mb-1.5">
+                  <label className="block text-xs uppercase tracking-[0.12em] text-white/80 mb-1.5">
                     Batch Year
                   </label>
                   <input
@@ -703,17 +693,17 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                     maxLength={30}
                     value={draft.academicYear}
                     onChange={(e) => setDraft({ ...draft, academicYear: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-sm text-[#F8F4EC] focus:outline-none focus:border-[#C89D4C]"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#090A0F] border border-white/20 text-sm text-white focus:outline-none focus:border-white/60"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs uppercase tracking-[0.12em] text-[#C89D4C] mb-1.5">
+                  <label className="block text-xs uppercase tracking-[0.12em] text-white/80 mb-1.5">
                     Auto-Selected Sem
                   </label>
                   <select
                     value={draft.defaultSemester}
                     onChange={(e) => setDraft({ ...draft, defaultSemester: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-sm text-[#F8F4EC] focus:outline-none focus:border-[#C89D4C]"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#090A0F] border border-white/20 text-sm text-white focus:outline-none focus:border-white/60"
                   >
                     {SEMESTER_OPTIONS.map((sem) => (
                       <option key={sem} value={sem}>
@@ -725,7 +715,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs uppercase tracking-[0.12em] text-[#C89D4C] mb-1.5">
+                <label className="block text-xs uppercase tracking-[0.12em] text-white/80 mb-1.5">
                   Event Headline
                 </label>
                 <input
@@ -734,12 +724,12 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                   maxLength={120}
                   value={draft.eventTitle}
                   onChange={(e) => setDraft({ ...draft, eventTitle: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-sm text-[#F8F4EC] focus:outline-none focus:border-[#C89D4C]"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#090A0F] border border-white/20 text-sm text-white focus:outline-none focus:border-white/60"
                 />
               </div>
 
               <div>
-                <label className="block text-xs uppercase tracking-[0.12em] text-[#C89D4C] mb-1.5">
+                <label className="block text-xs uppercase tracking-[0.12em] text-white/80 mb-1.5">
                   Subtitle / Tagline
                 </label>
                 <input
@@ -747,13 +737,13 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                   maxLength={180}
                   value={draft.eventSubtitle}
                   onChange={(e) => setDraft({ ...draft, eventSubtitle: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-sm text-[#F8F4EC] focus:outline-none focus:border-[#C89D4C]"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#090A0F] border border-white/20 text-sm text-white focus:outline-none focus:border-white/60"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs uppercase tracking-[0.12em] text-[#C89D4C] mb-1.5">
+                  <label className="block text-xs uppercase tracking-[0.12em] text-white/80 mb-1.5">
                     Party Date
                   </label>
                   <input
@@ -762,11 +752,11 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                     maxLength={60}
                     value={draft.eventDate}
                     onChange={(e) => setDraft({ ...draft, eventDate: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-sm text-[#F8F4EC] focus:outline-none focus:border-[#C89D4C]"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#090A0F] border border-white/20 text-sm text-white focus:outline-none focus:border-white/60"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs uppercase tracking-[0.12em] text-[#C89D4C] mb-1.5">
+                  <label className="block text-xs uppercase tracking-[0.12em] text-white/80 mb-1.5">
                     Start Time
                   </label>
                   <input
@@ -775,14 +765,14 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                     maxLength={60}
                     value={draft.eventTime}
                     onChange={(e) => setDraft({ ...draft, eventTime: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-sm text-[#F8F4EC] focus:outline-none focus:border-[#C89D4C]"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#090A0F] border border-white/20 text-sm text-white focus:outline-none focus:border-white/60"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs uppercase tracking-[0.12em] text-[#C89D4C] mb-1.5">
+                  <label className="block text-xs uppercase tracking-[0.12em] text-white/80 mb-1.5">
                     Venue
                   </label>
                   <input
@@ -791,11 +781,11 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                     maxLength={140}
                     value={draft.venue}
                     onChange={(e) => setDraft({ ...draft, venue: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-sm text-[#F8F4EC] focus:outline-none focus:border-[#C89D4C]"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#090A0F] border border-white/20 text-sm text-white focus:outline-none focus:border-white/60"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs uppercase tracking-[0.12em] text-[#C89D4C] mb-1.5">
+                  <label className="block text-xs uppercase tracking-[0.12em] text-white/80 mb-1.5">
                     RSVP Deadline
                   </label>
                   <input
@@ -803,20 +793,20 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                     maxLength={60}
                     value={draft.rsvpDeadline}
                     onChange={(e) => setDraft({ ...draft, rsvpDeadline: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-sm text-[#F8F4EC] focus:outline-none focus:border-[#C89D4C]"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#090A0F] border border-white/20 text-sm text-white focus:outline-none focus:border-white/60"
                   />
                 </div>
               </div>
             </div>
 
             {/* Dress Code, Welcome Note & Highlights */}
-            <div className="border border-[#26211B] bg-[#12100E] rounded-2xl p-6 sm:p-8 space-y-5">
-              <h2 className="font-serif text-2xl font-semibold text-[#F8F4EC] border-b border-[#241F1A] pb-3">
+            <div className="card-3d-dark rounded-2xl p-6 sm:p-8 space-y-5">
+              <h2 className="font-serif text-2xl font-semibold text-white border-b border-white/10 pb-3">
                 Dress Code Party &amp; Program
               </h2>
 
               <div>
-                <label className="block text-xs uppercase tracking-[0.12em] text-[#C89D4C] mb-1.5">
+                <label className="block text-xs uppercase tracking-[0.12em] text-white/80 mb-1.5">
                   Personal Welcome Message
                 </label>
                 <textarea
@@ -824,12 +814,12 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                   maxLength={600}
                   value={draft.welcomeMessage}
                   onChange={(e) => setDraft({ ...draft, welcomeMessage: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-sm text-[#F8F4EC] focus:outline-none focus:border-[#C89D4C]"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#090A0F] border border-white/20 text-sm text-white focus:outline-none focus:border-white/60"
                 />
               </div>
 
               <div>
-                <label className="block text-xs uppercase tracking-[0.12em] text-[#C89D4C] mb-1.5">
+                <label className="block text-xs uppercase tracking-[0.12em] text-white/80 mb-1.5">
                   Dress Code Theme Title
                 </label>
                 <input
@@ -838,12 +828,12 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                   maxLength={100}
                   value={draft.dressCodeTitle}
                   onChange={(e) => setDraft({ ...draft, dressCodeTitle: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-sm text-[#F8F4EC] focus:outline-none focus:border-[#C89D4C]"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#090A0F] border border-white/20 text-sm text-white focus:outline-none focus:border-white/60"
                 />
               </div>
 
               <div>
-                <label className="block text-xs uppercase tracking-[0.12em] text-[#C89D4C] mb-1.5">
+                <label className="block text-xs uppercase tracking-[0.12em] text-white/80 mb-1.5">
                   Dress Code Styling Guidance
                 </label>
                 <textarea
@@ -853,14 +843,14 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                   onChange={(e) =>
                     setDraft({ ...draft, dressCodeDescription: e.target.value })
                   }
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-sm text-[#F8F4EC] focus:outline-none focus:border-[#C89D4C]"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#090A0F] border border-white/20 text-sm text-white focus:outline-none focus:border-white/60"
                 />
               </div>
 
               {/* Color Swatches Editor */}
               <div>
-                <span className="flex items-center gap-2 text-xs uppercase tracking-[0.12em] text-[#C89D4C] mb-2">
-                  <Palette className="w-3.5 h-3.5" />
+                <span className="flex items-center gap-2 text-xs uppercase tracking-[0.12em] text-white/80 mb-2">
+                  <Palette className="w-3.5 h-3.5 text-white" />
                   Dress Code Color Palette (up to 5)
                 </span>
                 <div className="flex flex-wrap items-center gap-2.5 mb-3">
@@ -870,7 +860,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                       type="button"
                       onClick={() => removeDressCodeColor(hex)}
                       title="Click to remove swatch"
-                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#2E2821] bg-[#090807] text-xs font-mono text-[#E8E1D6] hover:border-[#7A1E2E]"
+                      className="btn-3d-slate inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-mono text-white"
                     >
                       <span
                         className="w-3.5 h-3.5 rounded"
@@ -886,12 +876,12 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                       type="color"
                       value={newColor}
                       onChange={(e) => setNewColor(e.target.value)}
-                      className="w-9 h-9 rounded border border-[#2E2821] bg-[#090807] cursor-pointer"
+                      className="w-9 h-9 rounded border border-white/20 bg-[#090A0F] cursor-pointer"
                     />
                     <button
                       type="button"
                       onClick={addDressCodeColor}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#2E2821] text-xs text-[#D8D0C5] hover:border-[#C89D4C]"
+                      className="btn-3d-blue inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-white"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       Add Color Swatch
@@ -903,14 +893,14 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
               {/* Highlights Editor */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs uppercase tracking-[0.12em] text-[#C89D4C]">
+                  <span className="text-xs uppercase tracking-[0.12em] text-white/80">
                     Evening Program Highlights
                   </span>
                   {draft.highlights.length < 6 && (
                     <button
                       type="button"
                       onClick={addHighlight}
-                      className="text-xs text-[#E2BE74] hover:underline"
+                      className="btn-3d-blue px-2.5 py-1 rounded-md text-xs font-semibold text-white"
                     >
                       + Add Item
                     </button>
@@ -924,14 +914,14 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                         maxLength={140}
                         value={item}
                         onChange={(e) => updateHighlight(idx, e.target.value)}
-                        className="flex-1 px-3 py-2 rounded-lg bg-[#090807] border border-[#2E2821] text-xs text-[#F8F4EC] focus:outline-none focus:border-[#C89D4C]"
+                        className="flex-1 px-3 py-2 rounded-lg bg-[#090A0F] border border-white/20 text-xs text-white focus:outline-none focus:border-white/60"
                       />
                       {draft.highlights.length > 1 && (
                         <button
                           type="button"
                           onClick={() => removeHighlight(idx)}
                           aria-label="Remove highlight"
-                          className="p-2 text-[#9E9589] hover:text-[#F2B8B5]"
+                          className="btn-3d-red p-2 rounded-md text-white"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -943,15 +933,15 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#1E293B] pt-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6">
             <div>
               {saveMessage && (
-                <p className="text-xs text-[#4ADE80] font-semibold" role="status">
+                <p className="text-xs text-white font-semibold" role="status">
                   {saveMessage}
                 </p>
               )}
               {saveError && (
-                <p className="text-xs text-[#F87171]" role="alert">
+                <p className="text-xs text-white/90 underline underline-offset-4" role="alert">
                   {saveError}
                 </p>
               )}
@@ -959,7 +949,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
             <button
               type="submit"
               disabled={saving}
-              className="px-7 py-3.5 rounded-xl bg-[#16A34A] text-white text-sm font-semibold hover:bg-[#15803D] transition-colors disabled:opacity-50 whitespace-nowrap shadow-[0_8px_24px_rgba(22,163,74,0.35)]"
+              className="btn-3d-green px-7 py-3.5 rounded-xl text-sm font-semibold text-white disabled:opacity-50 whitespace-nowrap"
             >
               {saving ? 'Saving Changes...' : 'Save & Publish Changes'}
             </button>
@@ -970,46 +960,46 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
       {/* TAB 2: QR POSTER & REEL SHARE */}
       {activeTab === 'qr' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-5 border border-[#C89D4C]/35 bg-[#090807] rounded-2xl p-8 text-center">
-            <p className="text-xs uppercase tracking-[0.2em] text-[#C89D4C] mb-2">
+          <div className="lg:col-span-5 card-3d-dark rounded-2xl p-8 text-center">
+            <p className="text-xs uppercase tracking-[0.2em] text-white/75 mb-2">
               {event.collegeName}
             </p>
-            <h2 className="font-serif text-2xl font-semibold text-[#F8F4EC] mb-1">
+            <h2 className="font-serif text-2xl font-semibold text-white mb-1">
               {event.eventTitle}
             </h2>
-            <p className="text-xs text-[#9E9589] mb-6">
+            <p className="text-xs text-white/65 mb-6">
               {event.courseName} · Batch {event.academicYear} · {event.eventDate}
             </p>
 
-            <div className="inline-block p-5 rounded-2xl bg-[#F8F4EC] border border-[#C89D4C]/50">
+            <div className="inline-block p-5 rounded-2xl bg-white border border-white/30 shadow-[0_14px_32px_rgba(0,0,0,0.65)]">
               <QRCodeSVG
                 ref={posterQrRef}
                 value={shareUrl}
                 size={210}
-                bgColor="#F8F4EC"
-                fgColor="#111010"
+                bgColor="#FFFFFF"
+                fgColor="#090A0F"
                 level="M"
               />
             </div>
 
-            <p className="mt-5 text-sm font-serif italic text-[#E2BE74]">
+            <p className="mt-5 text-sm font-serif italic text-white">
               Scan to Enter Your Name &amp; Unlock Your Invitation
             </p>
-            <p className="mt-1 text-xs text-[#9E9589]">Hosted by {event.hostName}</p>
+            <p className="mt-1 text-xs text-white/65">Hosted by {event.hostName}</p>
           </div>
 
-          <div className="lg:col-span-7 border border-[#26211B] bg-[#12100E] rounded-2xl p-8 space-y-6">
+          <div className="lg:col-span-7 card-3d-dark rounded-2xl p-8 space-y-6">
             <div>
-              <h3 className="font-serif text-2xl font-semibold text-[#F8F4EC] mb-2">
+              <h3 className="font-serif text-2xl font-semibold text-white mb-2">
                 Shareable Reel &amp; Poster QR Kit
               </h3>
-              <p className="text-sm text-[#B8B0A4] leading-relaxed">
+              <p className="text-sm text-white/75 leading-relaxed">
                 Print this QR poster for notice boards or embed it in your Instagram reel. When juniors scan it, they land directly on the Name + Sem 1 auto-selected gate, watch the reveal animation, and register automatically.
               </p>
             </div>
 
             <div>
-              <label className="block text-xs uppercase tracking-[0.14em] text-[#C89D4C] mb-2">
+              <label className="block text-xs uppercase tracking-[0.14em] text-white/80 mb-2">
                 Direct Invitation URL
               </label>
               <div className="flex items-center gap-2">
@@ -1017,14 +1007,14 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                   type="text"
                   readOnly
                   value={shareUrl}
-                  className="flex-1 px-3.5 py-2.5 rounded-lg bg-[#090807] border border-[#2E2821] text-xs font-mono text-[#D8D0C5]"
+                  className="flex-1 px-3.5 py-2.5 rounded-lg bg-[#090A0F] border border-white/15 text-xs font-mono text-white"
                 />
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#C89D4C]/40 bg-[#1B1815] text-xs font-medium text-[#F8F4EC] hover:border-[#C89D4C] whitespace-nowrap"
+                  className="btn-3d-slate inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold text-white whitespace-nowrap"
                 >
-                  <Copy className="w-3.5 h-3.5 text-[#C89D4C]" />
+                  <Copy className="w-3.5 h-3.5" />
                   {copiedLink ? 'Copied' : 'Copy Link'}
                 </button>
               </div>
@@ -1040,7 +1030,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                     `${inviteId}-qr-poster.png`
                   )
                 }
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] transition-colors whitespace-nowrap shadow-[0_8px_22px_rgba(37,99,235,0.35)]"
+                className="btn-3d-blue inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-semibold text-white whitespace-nowrap"
               >
                 <Download className="w-4 h-4" />
                 Download QR Poster (PNG)
@@ -1049,7 +1039,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
               <button
                 type="button"
                 onClick={onPreviewGate}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-[#22C55E]/45 text-xs font-semibold text-[#4ADE80] hover:bg-[#16A34A]/15 hover:text-white whitespace-nowrap"
+                className="btn-3d-green inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-semibold text-white whitespace-nowrap"
               >
                 Test Scan-to-Invite Flow
               </button>
@@ -1061,51 +1051,51 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
       {/* TAB 3: RSVP TRACKER & GATE CHECK-IN */}
       {activeTab === 'rsvps' && (
         <div className="space-y-8">
-          {/* 4-Column Tabular KPI Strip */}
+          {/* 4-Column Tabular KPI Strip (Crisp White Text) */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="border border-[#2563EB]/35 bg-[#0D131F] rounded-xl p-5">
-              <p className="text-xs uppercase tracking-[0.14em] text-[#60A5FA] font-semibold">Total RSVPs</p>
-              <p className="mt-2 font-mono text-3xl font-semibold text-[#F8FAFC] tabular-nums">
+            <div className="card-3d-dark rounded-xl p-5">
+              <p className="text-xs uppercase tracking-[0.14em] text-white/65 font-semibold">Total RSVPs</p>
+              <p className="mt-2 font-mono text-3xl font-semibold text-white tabular-nums">
                 {stats.total}
               </p>
             </div>
-            <div className="border border-[#16A34A]/35 bg-[#0D131F] rounded-xl p-5">
-              <p className="text-xs uppercase tracking-[0.14em] text-[#4ADE80] font-semibold">Attending</p>
-              <p className="mt-2 font-mono text-3xl font-semibold text-[#4ADE80] tabular-nums">
+            <div className="card-3d-dark rounded-xl p-5">
+              <p className="text-xs uppercase tracking-[0.14em] text-white/65 font-semibold">Attending</p>
+              <p className="mt-2 font-mono text-3xl font-semibold text-white tabular-nums">
                 {stats.attending}
               </p>
             </div>
-            <div className="border border-[#DC2626]/35 bg-[#0D131F] rounded-xl p-5">
-              <p className="text-xs uppercase tracking-[0.14em] text-[#F87171] font-semibold">Maybe</p>
-              <p className="mt-2 font-mono text-3xl font-semibold text-[#FCA5A5] tabular-nums">
+            <div className="card-3d-dark rounded-xl p-5">
+              <p className="text-xs uppercase tracking-[0.14em] text-white/65 font-semibold">Maybe</p>
+              <p className="mt-2 font-mono text-3xl font-semibold text-white tabular-nums">
                 {stats.maybe}
               </p>
             </div>
-            <div className="border border-[#2563EB]/35 bg-[#0D131F] rounded-xl p-5">
-              <p className="text-xs uppercase tracking-[0.14em] text-[#93C5FD] font-semibold">
+            <div className="card-3d-dark rounded-xl p-5">
+              <p className="text-xs uppercase tracking-[0.14em] text-white/65 font-semibold">
                 Checked In at Gate
               </p>
-              <p className="mt-2 font-mono text-3xl font-semibold text-[#60A5FA] tabular-nums">
+              <p className="mt-2 font-mono text-3xl font-semibold text-white tabular-nums">
                 {stats.checkedIn}
               </p>
             </div>
           </div>
 
           {/* Gate Check-In Controls */}
-          <div className="border border-[#1E293B] bg-[#0D131F] rounded-2xl p-6 space-y-4">
+          <div className="card-3d-dark rounded-2xl p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h3 className="font-serif text-xl font-semibold text-[#F8FAFC]">
+                <h3 className="font-serif text-xl font-semibold text-white">
                   Party Gate Pass Verification
                 </h3>
-                <p className="text-xs text-[#94A3B8]">
+                <p className="text-xs text-white/65">
                   Scan a junior&apos;s VIP QR pass at the entrance or enter their pass code manually.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowGateScanner((prev) => !prev)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] whitespace-nowrap shadow-[0_6px_18px_rgba(37,99,235,0.35)]"
+                className="btn-3d-blue inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white whitespace-nowrap"
               >
                 <ScanLine className="w-4 h-4" />
                 {showGateScanner ? 'Hide Gate Scanner' : 'Open Gate QR Scanner'}
@@ -1118,20 +1108,20 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                 value={manualPassLookup}
                 onChange={(e) => setManualPassLookup(e.target.value)}
                 placeholder="Enter pass code (e.g., KCN26-SV-9F2A)"
-                className="flex-1 min-w-[220px] px-3.5 py-2.5 rounded-lg bg-[#080B12] border border-[#1E293B] text-xs font-mono text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:border-[#3B82F6]"
+                className="flex-1 min-w-[220px] px-3.5 py-2.5 rounded-lg bg-[#090A0F] border border-white/20 text-xs font-mono text-white placeholder-white/40 focus:outline-none focus:border-white/60"
               />
               <button
                 type="button"
                 onClick={() => void verifyAndCheckInPass(manualPassLookup)}
                 disabled={!manualPassLookup.trim()}
-                className="px-4 py-2.5 rounded-lg bg-[#16A34A] text-xs font-semibold text-white hover:bg-[#15803D] disabled:opacity-40 whitespace-nowrap"
+                className="btn-3d-green px-4 py-2.5 rounded-lg text-xs font-semibold text-white disabled:opacity-40 whitespace-nowrap"
               >
                 Verify &amp; Check In
               </button>
             </div>
 
             {gateFeedback && (
-              <p className="text-xs text-[#4ADE80] font-semibold" role="status">
+              <p className="text-xs text-white font-semibold" role="status">
                 {gateFeedback}
               </p>
             )}
@@ -1151,17 +1141,17 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[260px]">
               <div className="relative flex-1 max-w-sm">
-                <Search className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-white/60 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search name, semester, or pass code..."
-                  className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-[#0D131F] border border-[#1E293B] text-xs text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:border-[#3B82F6]"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-[#10131C] border border-white/15 text-xs text-white placeholder-white/40 focus:outline-none focus:border-white/60"
                 />
               </div>
 
-              <div className="inline-flex items-center gap-1 p-1 bg-[#0D131F] border border-[#1E293B] rounded-lg">
+              <div className="inline-flex items-center gap-1 p-1 bg-[#10131C] border border-white/15 rounded-lg">
                 {(
                   [
                     { id: 'all', label: 'All' },
@@ -1175,10 +1165,10 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                     key={f.id}
                     type="button"
                     onClick={() => setStatusFilter(f.id)}
-                    className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                    className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap ${
                       statusFilter === f.id
-                        ? 'bg-[#2563EB] text-white'
-                        : 'text-[#CBD5E1] hover:text-white'
+                        ? 'btn-3d-blue text-white'
+                        : 'text-white/75 hover:text-white transition-colors'
                     }`}
                   >
                     {f.label}
@@ -1192,7 +1182,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                 type="button"
                 onClick={() => void handleRefreshRsvps()}
                 disabled={rsvpsLoading}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#2E2821] bg-[#12100E] text-xs font-medium text-[#D8D0C5] hover:border-[#C89D4C]/60 disabled:opacity-40 whitespace-nowrap"
+                className="btn-3d-slate inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold text-white disabled:opacity-40 whitespace-nowrap"
               >
                 Refresh
               </button>
@@ -1200,40 +1190,40 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                 type="button"
                 onClick={handleExportCsv}
                 disabled={rsvps.length === 0}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#2E2821] bg-[#12100E] text-xs font-medium text-[#D8D0C5] hover:border-[#C89D4C]/60 disabled:opacity-40 whitespace-nowrap"
+                className="btn-3d-green inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold text-white disabled:opacity-40 whitespace-nowrap"
               >
-                <Download className="w-3.5 h-3.5 text-[#C89D4C]" />
+                <Download className="w-3.5 h-3.5" />
                 Export CSV
               </button>
             </div>
           </div>
 
           {rsvpLoadError && (
-            <p className="text-xs text-[#F2B8B5]" role="alert">
+            <p className="text-xs text-white/90 underline underline-offset-4" role="alert">
               {rsvpLoadError}
             </p>
           )}
 
           {/* Tabular Registered Students & RSVP List */}
-          <div className="border border-[#26211B] bg-[#12100E] rounded-2xl overflow-hidden">
+          <div className="card-3d-dark rounded-2xl overflow-hidden">
             {rsvpsLoading ? (
               <div className="p-8 space-y-3">
-                <div className="h-10 rounded bg-[#1B1815]" />
-                <div className="h-10 rounded bg-[#1B1815]" />
-                <div className="h-10 rounded bg-[#1B1815]" />
+                <div className="h-10 rounded bg-white/10" />
+                <div className="h-10 rounded bg-white/10" />
+                <div className="h-10 rounded bg-white/10" />
               </div>
             ) : filteredRsvps.length === 0 ? (
               <div className="p-12 text-center">
-                <p className="font-serif text-2xl text-[#F8F4EC] mb-2">
+                <p className="font-serif text-2xl text-white mb-2">
                   No Student Registrations Yet
                 </p>
-                <p className="text-xs text-[#9E9589] max-w-md mx-auto mb-5">
+                <p className="text-xs text-white/70 max-w-md mx-auto mb-5">
                   As soon as any junior enters their name &amp; semester and clicks Next on your invitation link, their name and semester will appear here live.
                 </p>
                 <button
                   type="button"
                   onClick={() => setActiveTab('qr')}
-                  className="px-5 py-2.5 rounded-lg bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8]"
+                  className="btn-3d-blue px-5 py-2.5 rounded-lg text-xs font-semibold text-white"
                 >
                   Open QR Poster
                 </button>
@@ -1242,7 +1232,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-[#241F1A] text-[11px] uppercase tracking-[0.14em] text-[#9E9589]">
+                    <tr className="border-b border-white/10 text-[11px] uppercase tracking-[0.14em] text-white/65">
                       <th className="py-3.5 px-5 font-medium">Student Name</th>
                       <th className="py-3.5 px-4 font-medium">Semester</th>
                       <th className="py-3.5 px-4 font-medium">Status</th>
@@ -1251,28 +1241,20 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                       <th className="py-3.5 px-5 font-medium text-right">Gate Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#201C17] text-xs">
+                  <tbody className="divide-y divide-white/10 text-xs">
                     {filteredRsvps.map((row) => (
-                      <tr key={row.id} className="hover:bg-[#181512] transition-colors">
+                      <tr key={row.id} className="hover:bg-white/5 transition-colors">
                         <td className="py-3.5 px-5">
-                          <p className="font-medium text-[#F8F4EC]">{row.guestName}</p>
-                          <p className="text-[11px] text-[#9E9589] mt-0.5">
+                          <p className="font-medium text-white">{row.guestName}</p>
+                          <p className="text-[11px] text-white/60 mt-0.5">
                             {row.course} · {row.batchYear}
                           </p>
                         </td>
-                        <td className="py-3.5 px-4 text-[#E2BE74] font-medium whitespace-nowrap">
+                        <td className="py-3.5 px-4 text-white font-medium whitespace-nowrap">
                           {row.semester}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span
-                            className={
-                              row.status === 'attending'
-                                ? 'text-[#E2BE74] font-medium'
-                                : row.status === 'maybe'
-                                ? 'text-[#D8D0C5]'
-                                : 'text-[#F2B8B5]'
-                            }
-                          >
+                          <span className="text-white font-medium">
                             {row.status === 'attending'
                               ? 'Attending'
                               : row.status === 'maybe'
@@ -1280,7 +1262,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                               : 'Declined'}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 text-[#B8B0A4] tabular-nums whitespace-nowrap">
+                        <td className="py-3.5 px-4 text-white/75 tabular-nums whitespace-nowrap">
                           {row.createdAtMillis
                             ? new Date(row.createdAtMillis).toLocaleString([], {
                                 day: '2-digit',
@@ -1290,7 +1272,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                               })
                             : 'Just now'}
                         </td>
-                        <td className="py-3.5 px-4 font-mono tabular-nums text-[#C8C0B4] whitespace-nowrap">
+                        <td className="py-3.5 px-4 font-mono tabular-nums text-white/85 whitespace-nowrap">
                           {row.passCode}
                         </td>
                         <td className="py-3.5 px-5 text-right whitespace-nowrap">
@@ -1298,10 +1280,8 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                             <button
                               type="button"
                               onClick={() => void handleToggleCheckIn(row)}
-                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-[11px] font-medium transition-colors ${
-                                row.checkedIn
-                                  ? 'border-[#86EFAC]/40 bg-[#86EFAC]/10 text-[#86EFAC]'
-                                  : 'border-[#2E2821] bg-[#090807] text-[#D8D0C5] hover:border-[#C89D4C]'
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-semibold ${
+                                row.checkedIn ? 'btn-3d-green' : 'btn-3d-blue'
                               }`}
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -1311,7 +1291,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                               type="button"
                               onClick={() => void handleDeleteRsvp(row)}
                               aria-label={`Delete RSVP for ${row.guestName}`}
-                              className="p-1.5 rounded-md text-[#8E8579] hover:text-[#F2B8B5] transition-colors"
+                              className="btn-3d-red p-1.5 rounded-md text-white"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
