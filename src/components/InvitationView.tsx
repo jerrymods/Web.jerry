@@ -217,15 +217,15 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
                   </span>
                 </div>
 
-                {/* Personal Guest Salutation */}
-                <div className="py-8 sm:py-10 text-center">
+                {/* Personal Guest Salutation & Special Guests ON the Card */}
+                <div className="py-7 sm:py-9 text-center">
                   <motion.p
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.25, duration: 0.5 }}
                     className="text-xs uppercase tracking-[0.26em] text-[#475569] font-bold mb-3"
                   >
-                    Cordially Invited · {semester}
+                    Farewell Party Invitation · {semester}
                   </motion.p>
                   <motion.h1
                     initial={{ opacity: 0, scale: 0.94 }}
@@ -245,9 +245,28 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
                   <h2 className="mt-4 font-serif italic text-2xl sm:text-3xl font-semibold text-[#1E293B] text-balance">
                     {event.eventTitle}
                   </h2>
-                  <p className="mt-4 max-w-xl mx-auto text-sm sm:text-base text-[#334155] leading-relaxed">
+                  <p className="mt-3 max-w-xl mx-auto text-sm text-[#334155] leading-relaxed">
                     {event.eventSubtitle}
                   </p>
+
+                  {/* Special Guests Listed Right ON the Card */}
+                  <div className="mt-6 pt-5 border-t border-[#0F172A]/10 max-w-2xl mx-auto">
+                    <p className="text-[11px] uppercase tracking-[0.2em] text-[#475569] font-bold mb-2">
+                      Special Guests
+                    </p>
+                    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm font-semibold text-[#0F172A]">
+                      {event.specialGuests.map((guest, idx) => (
+                        <React.Fragment key={guest}>
+                          {idx > 0 && (
+                            <span aria-hidden="true" className="text-[#94A3B8]">
+                              ·
+                            </span>
+                          )}
+                          <span>{guest}</span>
+                        </React.Fragment>
+                      ))}
+                    </div>
+                  </div>
                 </div>
 
                 {/* Signature & 3D Action Buttons */}
@@ -270,12 +289,12 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
                     </div>
                     <div>
                       <p className="text-[11px] uppercase tracking-[0.16em] text-[#475569] font-semibold">
-                        Hosted &amp; Designed By
+                        Organised By
                       </p>
-                      <p className="text-sm font-bold text-[#0F172A]">{event.hostName}</p>
-                      {event.hostRole && (
-                        <p className="text-xs font-medium text-[#475569]">{event.hostRole}</p>
-                      )}
+                      <p className="text-sm font-bold text-[#0F172A]">{event.organisedBy}</p>
+                      <p className="text-xs font-medium text-[#475569]">
+                        {event.collegeName}
+                      </p>
                     </div>
                   </div>
 
@@ -300,77 +319,106 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
             </motion.div>
           </motion.div>
 
-          {/* 4-Column 3D Event Logistics Strip Below Front Card (Pure White Text) */}
+          {/* 4-Column Quick-Scan Logistics Strip Below Front Card (Short & Crisp) */}
           <motion.div
             variants={cardGridVariants}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, amount: 0.2 }}
             style={{ perspective: 1200 }}
-            className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto"
+            className="mt-10 grid grid-cols-2 lg:grid-cols-4 gap-3.5 max-w-5xl mx-auto"
           >
             <motion.div
               variants={cardItemVariants}
               whileHover={{ y: -6, rotateX: 4, scale: 1.02 }}
-              className="card-3d-dark rounded-xl p-5"
+              className="card-3d-dark rounded-xl p-4 sm:p-5"
             >
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/70 mb-1.5">
+              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/65 mb-1">
                 <Calendar className="w-3.5 h-3.5 text-white" />
                 Date
               </div>
-              <p className="text-base font-semibold text-white tabular-nums">
+              <p className="text-sm sm:text-base font-semibold text-white tabular-nums">
                 {event.eventDate}
               </p>
-              <p className="mt-1 text-xs text-white/65 tabular-nums">{countdownText}</p>
+              <p className="mt-0.5 text-xs text-white/60 tabular-nums">{countdownText}</p>
             </motion.div>
 
             <motion.div
               variants={cardItemVariants}
               whileHover={{ y: -6, rotateX: 4, scale: 1.02 }}
-              className="card-3d-dark rounded-xl p-5"
+              className="card-3d-dark rounded-xl p-4 sm:p-5"
             >
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/70 mb-1.5">
+              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/65 mb-1">
                 <Clock className="w-3.5 h-3.5 text-white" />
                 Time
               </div>
-              <p className="text-base font-semibold text-white tabular-nums">
+              <p className="text-sm sm:text-base font-semibold text-white tabular-nums">
                 {event.eventTime}
               </p>
-              <p className="mt-1 text-xs text-white/65">Morning arrival by 8:30 AM</p>
+              <p className="mt-0.5 text-xs text-white/60">Arrival 8:30 AM</p>
             </motion.div>
 
             <motion.div
               variants={cardItemVariants}
               whileHover={{ y: -6, rotateX: 4, scale: 1.02 }}
-              className="card-3d-dark rounded-xl p-5"
+              className="card-3d-dark rounded-xl p-4 sm:p-5"
             >
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/70 mb-1.5">
+              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/65 mb-1">
                 <MapPin className="w-3.5 h-3.5 text-white" />
                 Venue
               </div>
-              <p className="text-base font-semibold text-white line-clamp-2">{event.venue}</p>
+              <p className="text-sm sm:text-base font-semibold text-white line-clamp-2">
+                {event.venue}
+              </p>
             </motion.div>
 
             <motion.div
               variants={cardItemVariants}
               whileHover={{ y: -6, rotateX: 4, scale: 1.02 }}
-              className="card-3d-dark rounded-xl p-5"
+              className="card-3d-dark rounded-xl p-4 sm:p-5"
             >
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/70 mb-1.5">
+              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/65 mb-1">
                 <User className="w-3.5 h-3.5 text-white" />
-                Hosts
+                Organised By
               </div>
-              <p className="text-base font-semibold text-white truncate">{event.hostName}</p>
-              <p className="mt-1 text-xs text-white/65 truncate">{event.hostRole}</p>
+              <p className="text-sm sm:text-base font-semibold text-white">
+                {event.organisedBy}
+              </p>
             </motion.div>
+          </motion.div>
+
+          {/* Special Guests Quick Card Below the Invitation Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.5 }}
+            className="mt-4 max-w-5xl mx-auto card-3d-dark rounded-xl p-5"
+          >
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/65 mb-3">
+              Special Guests
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {event.specialGuests.map((guest, idx) => (
+                <div
+                  key={guest}
+                  className="rounded-lg border border-white/10 bg-white/[0.03] px-4 py-2.5"
+                >
+                  <p className="text-[10px] uppercase tracking-[0.16em] text-white/55">
+                    Guest 0{idx + 1}
+                  </p>
+                  <p className="text-sm font-semibold text-white mt-0.5">{guest}</p>
+                </div>
+              ))}
+            </div>
           </motion.div>
         </div>
       </section>
 
-      {/* Clean 3D Invitation Essentials Cards (Pure White Text) */}
+      {/* Short & Quick-Scan Event Info Below Card */}
       <section
         id="dress-code"
-        className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 py-14 border-b border-white/10"
+        className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 py-10 border-b border-white/10"
       >
         <motion.div
           variants={cardGridVariants}
@@ -378,59 +426,59 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
           whileInView="visible"
           viewport={{ once: true, amount: 0.2 }}
           style={{ perspective: 1200 }}
-          className="grid grid-cols-1 md:grid-cols-3 gap-6"
+          className="grid grid-cols-1 md:grid-cols-3 gap-4"
         >
-          {/* 01. Wear Any Dress */}
+          {/* 01. Dress Code (Short) */}
           <motion.div
             variants={cardItemVariants}
-            whileHover={{ y: -8, rotateX: 4, scale: 1.02 }}
-            className="card-3d-dark rounded-2xl p-6 sm:p-7"
+            whileHover={{ y: -6, rotateX: 4, scale: 1.02 }}
+            className="card-3d-dark rounded-2xl p-5"
           >
-            <div className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-white/75 mb-3">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-white/65 mb-2">
               <Shirt className="w-4 h-4 text-white" />
               01 · Dress Code
             </div>
-            <h3 className="font-serif text-2xl font-semibold text-white mb-2.5">
+            <h3 className="font-serif text-xl font-semibold text-white mb-1">
               {event.dressCodeTitle}
             </h3>
-            <p className="text-sm text-white/75 leading-relaxed">
+            <p className="text-xs text-white/75 leading-relaxed">
               {event.dressCodeDescription}
             </p>
           </motion.div>
 
-          {/* 02. Participate Guide */}
+          {/* 02. Farewell Program (Short) */}
           <motion.div
             variants={cardItemVariants}
-            whileHover={{ y: -8, rotateX: 4, scale: 1.02 }}
-            className="card-3d-dark rounded-2xl p-6 sm:p-7"
+            whileHover={{ y: -6, rotateX: 4, scale: 1.02 }}
+            className="card-3d-dark rounded-2xl p-5"
           >
-            <div className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-white/75 mb-3">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-white/65 mb-2">
               <Award className="w-4 h-4 text-white" />
-              02 · Participation Guide
+              02 · Program
             </div>
-            <h3 className="font-serif text-2xl font-semibold text-white mb-2.5">
-              Come &amp; Participate
+            <h3 className="font-serif text-xl font-semibold text-white mb-1">
+              Ramp Walk &amp; Farewell Titles
             </h3>
-            <p className="text-sm text-white/75 leading-relaxed">
-              Every B.Sc. Nursing Sem 1 junior is encouraged to participate! Join the ramp walk, stage performances, talent rounds, fun games, and Mr. &amp; Ms. Fresher celebration.
+            <p className="text-xs text-white/75 leading-relaxed">
+              Music, dance, games &amp; Mr. / Ms. Farewell celebration.
             </p>
           </motion.div>
 
-          {/* 03. Food & Refreshments */}
+          {/* 03. Food & Refreshments (Short) */}
           <motion.div
             variants={cardItemVariants}
-            whileHover={{ y: -8, rotateX: 4, scale: 1.02 }}
-            className="card-3d-dark rounded-2xl p-6 sm:p-7"
+            whileHover={{ y: -6, rotateX: 4, scale: 1.02 }}
+            className="card-3d-dark rounded-2xl p-5"
           >
-            <div className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-white/75 mb-3">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-white/65 mb-2">
               <Utensils className="w-4 h-4 text-white" />
-              03 · Food &amp; Refreshments
+              03 · Food
             </div>
-            <h3 className="font-serif text-2xl font-semibold text-white mb-2.5">
-              Snacks &amp; Feast Included
+            <h3 className="font-serif text-xl font-semibold text-white mb-1">
+              Snacks &amp; Lunch Feast
             </h3>
-            <p className="text-sm text-white/75 leading-relaxed">
-              Party mein khane-peene ka poora intezam rahega — delicious morning snacks, refreshments, and lunch feast will be served for all students.
+            <p className="text-xs text-white/75 leading-relaxed">
+              Morning snacks, refreshments &amp; lunch included for all.
             </p>
           </motion.div>
         </motion.div>

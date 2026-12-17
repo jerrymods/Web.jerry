@@ -134,23 +134,37 @@ export const IntroGate: React.FC<IntroGateProps> = ({
 
               <div>
                 <p className="text-[11px] sm:text-xs uppercase tracking-[0.22em] text-white/70 font-medium mb-1.5 lg:mb-3">
-                  Official Digital Invitation
+                  Farewell Party Invitation
                 </p>
                 <h1 className="font-serif text-2xl sm:text-4xl lg:text-[2.75rem] font-semibold text-white leading-[1.1] text-balance">
                   {event.collegeName}
                 </h1>
                 <p className="mt-1.5 lg:mt-3 text-xs sm:text-sm text-white/75 leading-relaxed">
-                  {event.courseName} · Batch {event.academicYear} · {event.eventDate} ·{' '}
-                  {event.eventTime}
+                  {event.courseName} · {event.eventDate} · {event.eventTime}
                 </p>
               </div>
             </div>
 
+            {/* Special Guests on Front Page */}
+            <div className="mt-5 lg:mt-6 rounded-xl border border-white/15 bg-white/[0.03] p-4">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-white/65 font-semibold mb-2">
+                Special Guests
+              </p>
+              <ul className="space-y-1 text-xs sm:text-sm font-medium text-white">
+                {event.specialGuests.map((guest) => (
+                  <li key={guest}>{guest}</li>
+                ))}
+              </ul>
+              <p className="mt-2.5 pt-2 border-t border-white/10 text-[11px] text-white/70">
+                Organised by <span className="text-white font-semibold">{event.organisedBy}</span>
+              </p>
+            </div>
+
             {/* Floating 3D Crest Showcase */}
-            <div className="hidden lg:flex my-8 items-center justify-center relative" style={{ perspective: 900 }}>
+            <div className="hidden lg:flex my-6 items-center justify-center relative" style={{ perspective: 900 }}>
               <div
                 aria-hidden="true"
-                className="absolute -bottom-5 w-44 h-6 rounded-full bg-black/80 blur-xl pointer-events-none"
+                className="absolute -bottom-5 w-40 h-5 rounded-full bg-black/80 blur-xl pointer-events-none"
               />
               <motion.div
                 animate={{
@@ -164,7 +178,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
                   ease: 'easeInOut',
                 }}
                 whileHover={{ scale: 1.06 }}
-                className="preserve-3d relative w-56 h-56 rounded-2xl overflow-hidden border border-white/25 bg-[#141720] shadow-[0_28px_65px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.28)]"
+                className="preserve-3d relative w-44 h-44 rounded-2xl overflow-hidden border border-white/25 bg-[#141720] shadow-[0_28px_65px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.28)]"
               >
                 {!sealBrokenImg ? (
                   <img
@@ -187,8 +201,8 @@ export const IntroGate: React.FC<IntroGateProps> = ({
               </motion.div>
             </div>
 
-            <div className="hidden lg:flex border-t border-white/10 pt-5 flex-wrap items-center justify-between gap-2 text-xs text-white/65">
-              <span>Designed by Pawan Kumar · Semester 3rd</span>
+            <div className="hidden lg:flex border-t border-white/10 pt-4 flex-wrap items-center justify-between gap-2 text-xs text-white/65">
+              <span>Organised by {event.organisedBy}</span>
               <span className="font-mono tabular-nums text-white font-semibold">
                 {event.academicYear}
               </span>
@@ -237,10 +251,10 @@ export const IntroGate: React.FC<IntroGateProps> = ({
                 >
                   <motion.div variants={formItem}>
                     <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-white text-balance">
-                      Unlock Your Freshers&apos; Invitation
+                      Unlock Your Farewell Invitation
                     </h2>
                     <p className="mt-2 text-sm text-white/75 leading-relaxed">
-                      Enter your name below to verify your {event.courseName} junior pass and open your personalized invitation.
+                      Enter your name to open your {event.courseName} Farewell Party invitation &amp; VIP entry pass.
                     </p>
                   </motion.div>
 

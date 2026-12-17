@@ -1,5 +1,11 @@
 import { supabase } from './supabase';
-import { DEFAULT_INVITATION, GuestRsvp, InvitationEvent, RsvpStatus } from '../types/event';
+import {
+  DEFAULT_INVITATION,
+  GuestRsvp,
+  InvitationEvent,
+  RsvpStatus,
+  SPECIAL_GUESTS_DEFAULT,
+} from '../types/event';
 
 export interface HostCredentials {
   username: string;
@@ -84,22 +90,36 @@ export function isSetupMissingError(message: string): boolean {
 }
 
 function mapInvitationRow(row: InvitationRow): InvitationEvent {
+  const isLegacyFresherTitle =
+    !row.event_title || row.event_title.toLowerCase().includes('fresher');
+  const isLegacyFresherSub =
+    !row.event_subtitle || row.event_subtitle.toLowerCase().includes('welcoming the incoming');
+  const isLegacyWelcome =
+    !row.welcome_message || row.welcome_message.toLowerCase().includes('freshers');
+  const isLegacyHost =
+    !row.host_name || row.host_name.trim() === 'Pawan Kumar';
+
   return {
     ownerId: 'host',
     collegeName: row.college_name || DEFAULT_INVITATION.collegeName,
-    eventTitle: row.event_title || DEFAULT_INVITATION.eventTitle,
-    eventSubtitle: row.event_subtitle ?? '',
+    eventTitle: isLegacyFresherTitle ? DEFAULT_INVITATION.eventTitle : row.event_title,
+    eventSubtitle: isLegacyFresherSub ? DEFAULT_INVITATION.eventSubtitle : row.event_subtitle,
     courseName: row.course_name || DEFAULT_INVITATION.courseName,
     academicYear: row.academic_year || DEFAULT_INVITATION.academicYear,
     defaultSemester: row.default_semester || DEFAULT_INVITATION.defaultSemester,
     eventDate: row.event_date || DEFAULT_INVITATION.eventDate,
     eventTime: row.event_time || DEFAULT_INVITATION.eventTime,
     venue: row.venue || DEFAULT_INVITATION.venue,
-    hostName: row.host_name || DEFAULT_INVITATION.hostName,
-    hostRole: row.host_role ?? '',
-    welcomeMessage: row.welcome_message ?? '',
+    hostName: isLegacyHost ? DEFAULT_INVITATION.hostName : row.host_name,
+    hostRole:
+      !row.host_role || row.host_role.includes('Designer · Semester 3rd')
+        ? DEFAULT_INVITATION.hostRole
+        : row.host_role,
+    organisedBy: DEFAULT_INVITATION.organisedBy,
+    specialGuests: SPECIAL_GUESTS_DEFAULT,
+    welcomeMessage: isLegacyWelcome ? DEFAULT_INVITATION.welcomeMessage : row.welcome_message,
     dressCodeTitle: row.dress_code_title || DEFAULT_INVITATION.dressCodeTitle,
-    dressCodeDescription: row.dress_code_description ?? '',
+    dressCodeDescription: row.dress_code_description ?? DEFAULT_INVITATION.dressCodeDescription,
     dressCodeColors:
       Array.isArray(row.dress_code_colors) && row.dress_code_colors.length > 0
         ? row.dress_code_colors.slice(0, 5)
@@ -108,7 +128,7 @@ function mapInvitationRow(row: InvitationRow): InvitationEvent {
       Array.isArray(row.highlights) && row.highlights.length > 0
         ? row.highlights.slice(0, 6)
         : DEFAULT_INVITATION.highlights,
-    rsvpDeadline: row.rsvp_deadline ?? '',
+    rsvpDeadline: row.rsvp_deadline ?? DEFAULT_INVITATION.rsvpDeadline,
   };
 }
 

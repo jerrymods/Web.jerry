@@ -13,6 +13,8 @@ export interface InvitationEvent {
   venue: string;
   hostName: string;
   hostRole: string;
+  organisedBy: string;
+  specialGuests: string[];
   welcomeMessage: string;
   dressCodeTitle: string;
   dressCodeDescription: string;
@@ -41,29 +43,36 @@ export interface GuestRsvp {
 
 export const DEFAULT_INVITE_ID = 'karuna-nursing-2026';
 
+export const SPECIAL_GUESTS_DEFAULT = [
+  'Dr. S.P. Gupta Sir',
+  "Dr. Karuna Gupta Ma'am",
+  'Dr. Rishabh Gupta Sir',
+];
+
 export const DEFAULT_INVITATION: InvitationEvent = {
   ownerId: '',
   collegeName: 'Karuna College of Nursing',
-  eventTitle: "Freshers' Party & Dress Code Celebration",
-  eventSubtitle: 'Welcoming the incoming B.Sc. Nursing Batch 2026–27 with music, performances, and unforgettable campus memories.',
+  eventTitle: 'Farewell Party 2026',
+  eventSubtitle: 'Honouring our beloved seniors with music, memories, and warm wishes.',
   courseName: 'B.Sc. Nursing',
   academicYear: '2026–27',
   defaultSemester: 'Sem 1',
   eventDate: '14 December 2026',
   eventTime: '9:00 AM Onwards',
   venue: 'Karuna College of Nursing Auditorium',
-  hostName: 'Pawan Kumar',
-  hostRole: 'Designer · Semester 3rd · B.Sc. Nursing',
+  hostName: 'All Staff & Students',
+  hostRole: 'Organised by All Staff & Students',
+  organisedBy: 'All Staff & Students',
+  specialGuests: SPECIAL_GUESTS_DEFAULT,
   welcomeMessage:
-    'Welcome to Karuna College of Nursing! Join us on 14th December at 9:00 AM for a joyful Freshers’ celebration. Wear any dress of your choice, participate actively in stage games and performances, and enjoy snacks, lunch, and refreshments with your batchmates and seniors.',
-  dressCodeTitle: 'Wear Any Dress of Your Choice',
-  dressCodeDescription:
-    'Apni koi bhi dress pehen ke aa sakte ho — no strict outfit restriction. Come dressed in whatever outfit makes you feel confident, festive, and party-ready!',
-  dressCodeColors: ['#111010', '#7A1E2E', '#C89D4C', '#F4EFE6'],
+    'Join us for our Farewell Party with Special Guests, music, stage fun, snacks & lunch.',
+  dressCodeTitle: 'Wear Any Dress of Choice',
+  dressCodeDescription: 'Come dressed in any outfit you love — no strict dress code.',
+  dressCodeColors: ['#111010', '#2563EB', '#16A34A', '#DC2626'],
   highlights: [
-    '01. Wear Any Dress You Love — Zero Strict Outfit Rules',
-    '02. Participate in Ramp Walk, Stage Games & Talent Rounds',
-    '03. Morning Snacks, Refreshments & Feast Included',
+    '01. Wear Any Dress You Love — Zero Outfit Rules',
+    '02. Ramp Walk, Stage Performances & Farewell Titles',
+    '03. Snacks, Refreshments & Lunch Feast Included',
   ],
   rsvpDeadline: '10 December 2026',
 };

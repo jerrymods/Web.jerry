@@ -191,7 +191,7 @@ export const RevealSequence: React.FC<RevealSequenceProps> = ({
           transition={{ duration: 0.25 }}
           className="text-xs font-semibold uppercase tracking-[0.22em] text-white/80 mb-2"
         >
-          {phase === 'scan' ? 'Verifying Fresher Pass' : 'VIP Invitation Unlocked'}
+          {phase === 'scan' ? 'Verifying Farewell Pass' : 'Farewell Invitation Unlocked'}
         </motion.p>
 
         <motion.h2

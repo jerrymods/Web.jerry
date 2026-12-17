@@ -985,7 +985,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
             <p className="mt-5 text-sm font-serif italic text-white">
               Scan to Enter Your Name &amp; Unlock Your Invitation
             </p>
-            <p className="mt-1 text-xs text-white/65">Hosted by {event.hostName}</p>
+            <p className="mt-1 text-xs text-white/65">Organised by {event.organisedBy}</p>
           </div>
 
           <div className="lg:col-span-7 card-3d-dark rounded-2xl p-8 space-y-6">
@@ -994,7 +994,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                 Shareable Reel &amp; Poster QR Kit
               </h3>
               <p className="text-sm text-white/75 leading-relaxed">
-                Print this QR poster for notice boards or embed it in your Instagram reel. When juniors scan it, they land directly on the Name + Sem 1 auto-selected gate, watch the reveal animation, and register automatically.
+                Print this QR poster for notice boards or share it in your Farewell reel. When students scan it, they land directly on the Name + Sem 1 auto-selected gate, watch the reveal animation, and register automatically.
               </p>
             </div>
 
@@ -1089,7 +1089,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                   Party Gate Pass Verification
                 </h3>
                 <p className="text-xs text-white/65">
-                  Scan a junior&apos;s VIP QR pass at the entrance or enter their pass code manually.
+                  Scan a student&apos;s VIP QR pass at the entrance or enter their pass code manually.
                 </p>
               </div>
               <button
@@ -1218,7 +1218,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                   No Student Registrations Yet
                 </p>
                 <p className="text-xs text-white/70 max-w-md mx-auto mb-5">
-                  As soon as any junior enters their name &amp; semester and clicks Next on your invitation link, their name and semester will appear here live.
+                  As soon as any student enters their name &amp; semester and clicks Next on your invitation link, their name and semester will appear here live.
                 </p>
                 <button
                   type="button"
