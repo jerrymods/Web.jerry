@@ -6,7 +6,9 @@ import {
   Calendar,
   Check,
   Clock,
+  Code2,
   Download,
+  Lightbulb,
   MapPin,
   RotateCcw,
   Shirt,
@@ -94,10 +96,10 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
     cardY.set(0);
   };
 
-  // Dynamic Countdown to Dec 14
+  // Dynamic Countdown to Dec 24
   const countdownText = useMemo(() => {
     const parsed = Date.parse(event.eventDate);
-    const target = Number.isNaN(parsed) ? new Date('2026-12-14T09:00:00').getTime() : parsed;
+    const target = Number.isNaN(parsed) ? new Date('2026-12-24T11:00:00').getTime() : parsed;
     const diffMs = target - Date.now();
     if (diffMs <= 0) return 'Celebration Day';
     const days = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
@@ -355,7 +357,7 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
               <p className="text-sm sm:text-base font-semibold text-white tabular-nums">
                 {event.eventTime}
               </p>
-              <p className="mt-0.5 text-xs text-white/60">Arrival 8:30 AM</p>
+              <p className="mt-0.5 text-xs text-white/60">Arrival 10:30 AM</p>
             </motion.div>
 
             <motion.div
@@ -697,6 +699,46 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
             </form>
           </motion.div>
         )}
+      </section>
+
+      {/* Design & Concept Credits Showcase */}
+      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-10 pt-8">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.45 }}
+          className="card-3d-dark rounded-2xl p-6 sm:p-7 grid grid-cols-1 md:grid-cols-12 gap-6 items-center"
+        >
+          <div className="md:col-span-8 space-y-2">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/65">
+              <Code2 className="w-3.5 h-3.5 text-white" />
+              Designed &amp; Coded By
+            </div>
+            <h3 className="font-serif text-2xl font-semibold text-white">
+              XIT JERRY <span className="text-base font-sans font-medium text-white/75">· Pawan Kumar</span>
+            </h3>
+            <p className="text-xs text-white/80">
+              B.Sc. Nursing · 3rd Semester · Code Developer
+            </p>
+            <p className="font-mono text-xs font-semibold tracking-wider text-white pt-1">
+              C &nbsp;·&nbsp; C++ &nbsp;·&nbsp; Python &nbsp;·&nbsp; Java
+            </p>
+          </div>
+
+          <div className="md:col-span-4 md:border-l md:border-white/10 md:pl-6 pt-4 md:pt-0 border-t border-white/10 md:border-t-0 space-y-1.5">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/65">
+              <Lightbulb className="w-3.5 h-3.5 text-white" />
+              Idea &amp; Concept
+            </div>
+            <p className="font-serif text-xl font-semibold text-white">
+              Ravinder Shekhawat
+            </p>
+            <p className="text-xs text-white/65">
+              Creative Direction
+            </p>
+          </div>
+        </motion.div>
       </section>
     </div>
   );

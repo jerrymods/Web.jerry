@@ -347,15 +347,15 @@ export default function App() {
 
         {/* Quiet Editorial Footer */}
         <footer className="border-t border-white/10 py-6 px-4 sm:px-6 lg:px-10">
-          <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4 text-xs text-white/60">
+          <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-white/65">
             <span>
-              {event.collegeName} · {event.courseName} ({event.academicYear}) · {event.eventDate}
+              {event.collegeName} · {event.courseName} ({event.academicYear}) · {event.eventDate} · {event.eventTime}
             </span>
             <span
               onClick={handleSecretFooterTap}
-              className="text-white/85 hover:text-white transition-colors select-none"
+              className="text-white/90 hover:text-white transition-colors select-none cursor-pointer"
             >
-              Designed by Pawan Kumar · Semester 3rd
+              Design by <strong className="font-semibold text-white">XIT JERRY</strong> (Pawan Kumar · B.Sc. Nursing 3rd Sem · Code Developer: C, C++, Python, Java) · Idea by <strong className="font-semibold text-white">Ravinder Shekhawat</strong>
             </span>
           </div>
         </footer>

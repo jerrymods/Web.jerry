@@ -364,6 +364,15 @@ export const IntroGate: React.FC<IntroGateProps> = ({
                 </motion.div>
               )}
             </div>
+
+            <div className="mt-6 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/65">
+              <span>
+                Design by <strong className="text-white font-semibold">XIT JERRY</strong> (Pawan Kumar · B.Sc. Nursing 3rd Sem · C, C++, Python, Java)
+              </span>
+              <span>
+                Idea by <strong className="text-white font-semibold">Ravinder Shekhawat</strong>
+              </span>
+            </div>
           </div>
         </motion.div>
       </div>

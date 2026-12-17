@@ -57,8 +57,8 @@ export const DEFAULT_INVITATION: InvitationEvent = {
   courseName: 'B.Sc. Nursing',
   academicYear: '2026–27',
   defaultSemester: 'Sem 1',
-  eventDate: '14 December 2026',
-  eventTime: '9:00 AM Onwards',
+  eventDate: '24 December 2026',
+  eventTime: '11:00 AM – 3:00 PM',
   venue: 'Karuna College of Nursing Auditorium',
   hostName: 'All Staff & Students',
   hostRole: 'Organised by All Staff & Students',
@@ -74,7 +74,7 @@ export const DEFAULT_INVITATION: InvitationEvent = {
     '02. Ramp Walk, Stage Performances & Farewell Titles',
     '03. Snacks, Refreshments & Lunch Feast Included',
   ],
-  rsvpDeadline: '10 December 2026',
+  rsvpDeadline: '22 December 2026',
 };
 
 export const SEMESTER_OPTIONS = ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Senior / Guest'];

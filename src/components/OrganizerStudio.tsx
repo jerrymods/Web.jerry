@@ -415,7 +415,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
             Host Verification
           </h1>
           <p className="text-xs text-white/70 leading-relaxed mb-6">
-            Restricted to Pawan Kumar. Enter your host username and password to manage the invitation and view registered students.
+            Restricted to XIT JERRY (Pawan Kumar). Enter your host username and password to manage the invitation and view registered students.
           </p>
 
           <form onSubmit={handleHostUnlock} className="space-y-4">

@@ -98,6 +98,12 @@ function mapInvitationRow(row: InvitationRow): InvitationEvent {
     !row.welcome_message || row.welcome_message.toLowerCase().includes('freshers');
   const isLegacyHost =
     !row.host_name || row.host_name.trim() === 'Pawan Kumar';
+  const isLegacyDate =
+    !row.event_date || row.event_date.includes('14 December');
+  const isLegacyTime =
+    !row.event_time || row.event_time.includes('9:00 AM');
+  const isLegacyDeadline =
+    !row.rsvp_deadline || row.rsvp_deadline.includes('10 December');
 
   return {
     ownerId: 'host',
@@ -107,8 +113,8 @@ function mapInvitationRow(row: InvitationRow): InvitationEvent {
     courseName: row.course_name || DEFAULT_INVITATION.courseName,
     academicYear: row.academic_year || DEFAULT_INVITATION.academicYear,
     defaultSemester: row.default_semester || DEFAULT_INVITATION.defaultSemester,
-    eventDate: row.event_date || DEFAULT_INVITATION.eventDate,
-    eventTime: row.event_time || DEFAULT_INVITATION.eventTime,
+    eventDate: isLegacyDate ? DEFAULT_INVITATION.eventDate : row.event_date,
+    eventTime: isLegacyTime ? DEFAULT_INVITATION.eventTime : row.event_time,
     venue: row.venue || DEFAULT_INVITATION.venue,
     hostName: isLegacyHost ? DEFAULT_INVITATION.hostName : row.host_name,
     hostRole:
@@ -128,7 +134,7 @@ function mapInvitationRow(row: InvitationRow): InvitationEvent {
       Array.isArray(row.highlights) && row.highlights.length > 0
         ? row.highlights.slice(0, 6)
         : DEFAULT_INVITATION.highlights,
-    rsvpDeadline: row.rsvp_deadline ?? DEFAULT_INVITATION.rsvpDeadline,
+    rsvpDeadline: isLegacyDeadline ? DEFAULT_INVITATION.rsvpDeadline : row.rsvp_deadline,
   };
 }
 
