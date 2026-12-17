@@ -355,7 +355,7 @@ export default function App() {
               onClick={handleSecretFooterTap}
               className="text-white/90 hover:text-white transition-colors select-none cursor-pointer"
             >
-              Design by <strong className="font-semibold text-white">XIT JERRY</strong> (Pawan Kumar · B.Sc. Nursing 3rd Sem · Code Developer: C, C++, Python, Java) · Idea by <strong className="font-semibold text-white">Ravinder Shekhawat</strong>
+              Design by <strong className="font-semibold text-white">XIT JERRY</strong> (Pawan Kumar · B.Sc. Nursing 3rd Sem · Code Developer: C, C++, Python, Java) · Idea by <strong className="font-semibold text-white">Ravindra Singh Shekhawat</strong>
             </span>
           </div>
         </footer>

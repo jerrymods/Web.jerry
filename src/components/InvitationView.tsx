@@ -732,7 +732,7 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
               Idea &amp; Concept
             </div>
             <p className="font-serif text-xl font-semibold text-white">
-              Ravinder Shekhawat
+              Ravindra Singh Shekhawat
             </p>
             <p className="text-xs text-white/65">
               Creative Direction

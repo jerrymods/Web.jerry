@@ -370,7 +370,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
                 Design by <strong className="text-white font-semibold">XIT JERRY</strong> (Pawan Kumar · B.Sc. Nursing 3rd Sem · C, C++, Python, Java)
               </span>
               <span>
-                Idea by <strong className="text-white font-semibold">Ravinder Shekhawat</strong>
+                Idea by <strong className="text-white font-semibold">Ravindra Singh Shekhawat</strong>
               </span>
             </div>
           </div>
