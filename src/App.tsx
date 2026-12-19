@@ -209,7 +209,7 @@ export default function App() {
                 }}
                 className="hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
               >
-                Check-In Gate
+                Check-In
               </button>
               <button
                 type="button"
@@ -223,17 +223,10 @@ export default function App() {
               </button>
               <button
                 type="button"
-                onClick={() => jumpToSection('dress-code')}
+                onClick={() => jumpToSection('event-details')}
                 className="hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
               >
-                Event Guide
-              </button>
-              <button
-                type="button"
-                onClick={() => jumpToSection('rsvp')}
-                className="hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-              >
-                RSVP Pass
+                Guests &amp; Food
               </button>
             </nav>
 
@@ -247,13 +240,21 @@ export default function App() {
                 >
                   Back to Invite
                 </button>
+              ) : stage === 'invitation' ? (
+                <button
+                  type="button"
+                  onClick={() => jumpToSection('event-details')}
+                  className="btn-3d-green px-4 py-2 rounded-lg text-xs font-semibold text-white whitespace-nowrap shrink-0"
+                >
+                  Guests &amp; Food
+                </button>
               ) : (
                 <button
                   type="button"
-                  onClick={() => jumpToSection('rsvp')}
+                  onClick={() => jumpToSection('event-details')}
                   className="btn-3d-green px-4 py-2 rounded-lg text-xs font-semibold text-white whitespace-nowrap shrink-0"
                 >
-                  RSVP Pass
+                  Enter Name
                 </button>
               )}
             </div>

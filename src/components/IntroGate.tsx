@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'motion/react';
-import { ArrowRight, QrCode, Sparkles, UserCheck } from 'lucide-react';
+import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from 'motion/react';
+import { ArrowLeft, ArrowRight, QrCode, Sparkles, UserCheck } from 'lucide-react';
 import { InvitationEvent, SEMESTER_OPTIONS } from '../types/event';
 import { QrScannerPanel } from './QrScannerPanel';
 
@@ -15,25 +15,7 @@ interface IntroGateProps {
   onOpenStudio: () => void;
 }
 
-const formStagger = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.08,
-      delayChildren: 0.08,
-    },
-  },
-};
-
-const formItem = {
-  hidden: { opacity: 0, y: 16 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] as const },
-  },
-};
+type FlowStep = 'name' | 'semester';
 
 export const IntroGate: React.FC<IntroGateProps> = ({
   event,
@@ -45,7 +27,10 @@ export const IntroGate: React.FC<IntroGateProps> = ({
   onScannedInviteId,
 }) => {
   const [guestName, setGuestName] = useState(initialName);
-  const [semester, setSemester] = useState(initialSemester || event.defaultSemester || 'Sem 1');
+  const [semester, setSemester] = useState(
+    SEMESTER_OPTIONS.includes(initialSemester) ? initialSemester : 'Sem 1'
+  );
+  const [step, setStep] = useState<FlowStep>('name');
   const [activeTab, setActiveTab] = useState<'checkin' | 'scanner'>(initialTab);
   const [nameError, setNameError] = useState('');
   const [sealBrokenImg, setSealBrokenImg] = useState(false);
@@ -74,14 +59,25 @@ export const IntroGate: React.FC<IntroGateProps> = ({
       ? `${window.location.origin}/?invite=${encodeURIComponent(inviteId)}`
       : `https://karuna-nursing.app/?invite=${inviteId}`;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleNameContinue = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = guestName.trim();
     if (!trimmed) {
-      setNameError('Please enter your full name to unlock your invitation.');
+      setNameError('Please enter your full name to continue.');
       return;
     }
     setNameError('');
+    setStep('semester');
+  };
+
+  const handleFinalSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = guestName.trim();
+    if (!trimmed) {
+      setStep('name');
+      setNameError('Please enter your full name to continue.');
+      return;
+    }
     onProceed(trimmed, semester);
   };
 
@@ -96,6 +92,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
       // Keep current inviteId
     }
     setActiveTab('checkin');
+    setStep('name');
   };
 
   return (
@@ -136,7 +133,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
                 <p className="text-[11px] sm:text-xs uppercase tracking-[0.22em] text-white/70 font-medium mb-1.5 lg:mb-3">
                   Farewell Party Invitation
                 </p>
-                <h1 className="font-serif text-2xl sm:text-4xl lg:text-[2.75rem] font-semibold text-white leading-[1.1] text-balance">
+                <h1 className="font-serif text-2xl sm:text-4xl lg:text-[2.65rem] font-semibold text-white leading-[1.1] text-balance">
                   {event.collegeName}
                 </h1>
                 <p className="mt-1.5 lg:mt-3 text-xs sm:text-sm text-white/75 leading-relaxed">
@@ -145,10 +142,10 @@ export const IntroGate: React.FC<IntroGateProps> = ({
               </div>
             </div>
 
-            {/* Special Guests on Front Page */}
+            {/* Special / Chief Guests on Front Page */}
             <div className="mt-5 lg:mt-6 rounded-xl border border-white/15 bg-white/[0.03] p-4">
               <p className="text-[10px] uppercase tracking-[0.2em] text-white/65 font-semibold mb-2">
-                Special Guests
+                Chief / Special Guests
               </p>
               <ul className="space-y-1 text-xs sm:text-sm font-medium text-white">
                 {event.specialGuests.map((guest) => (
@@ -178,7 +175,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
                   ease: 'easeInOut',
                 }}
                 whileHover={{ scale: 1.06 }}
-                className="preserve-3d relative w-44 h-44 rounded-2xl overflow-hidden border border-white/25 bg-[#141720] shadow-[0_28px_65px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.28)]"
+                className="preserve-3d relative w-40 h-40 rounded-2xl overflow-hidden border border-white/25 bg-[#141720] shadow-[0_28px_65px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.28)]"
               >
                 {!sealBrokenImg ? (
                   <img
@@ -209,141 +206,186 @@ export const IntroGate: React.FC<IntroGateProps> = ({
             </div>
           </div>
 
-          {/* Right Interactive Name + Sem 1 Auto-Selected Gate */}
+          {/* Right Guided Step-by-Step Flow (Step 1: Name -> Step 2: Sem 1–8 / Guest) */}
           <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-between bg-gradient-to-b from-[#141721] to-[#0E1017]">
             <div>
               {/* 3D Mode Switcher Buttons (Blue & Green) */}
-              <div className="inline-flex items-center gap-2 p-1.5 bg-[#090A0F] border border-white/10 rounded-xl mb-6 sm:mb-8">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('checkin')}
-                  className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 ${
-                    activeTab === 'checkin'
-                      ? 'btn-3d-blue text-white'
-                      : 'text-white/75 hover:text-white transition-colors'
-                  }`}
-                >
-                  <UserCheck className="w-3.5 h-3.5" />
-                  Enter Guest Pass
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-6 sm:mb-8">
+                <div className="inline-flex items-center gap-2 p-1.5 bg-[#090A0F] border border-white/10 rounded-xl">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('checkin')}
+                    className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 ${
+                      activeTab === 'checkin'
+                        ? 'btn-3d-blue text-white'
+                        : 'text-white/75 hover:text-white transition-colors'
+                    }`}
+                  >
+                    <UserCheck className="w-3.5 h-3.5" />
+                    Open Invite
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('scanner')}
-                  className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 ${
-                    activeTab === 'scanner'
-                      ? 'btn-3d-green text-white'
-                      : 'text-white/75 hover:text-white transition-colors'
-                  }`}
-                >
-                  <QrCode className="w-3.5 h-3.5" />
-                  Scan Invite QR
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('scanner')}
+                    className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 ${
+                      activeTab === 'scanner'
+                        ? 'btn-3d-green text-white'
+                        : 'text-white/75 hover:text-white transition-colors'
+                    }`}
+                  >
+                    <QrCode className="w-3.5 h-3.5" />
+                    Scan QR
+                  </button>
+                </div>
+
+                {activeTab === 'checkin' && (
+                  <span className="text-xs font-mono font-semibold text-white/65 tabular-nums">
+                    Step {step === 'name' ? '1' : '2'} of 2
+                  </span>
+                )}
               </div>
 
               {activeTab === 'checkin' ? (
-                <motion.form
-                  variants={formStagger}
-                  initial="hidden"
-                  animate="visible"
-                  onSubmit={handleSubmit}
-                  className="space-y-6"
-                >
-                  <motion.div variants={formItem}>
-                    <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-white text-balance">
-                      Unlock Your Farewell Invitation
-                    </h2>
-                    <p className="mt-2 text-sm text-white/75 leading-relaxed">
-                      Enter your name to open your {event.courseName} Farewell Party invitation &amp; VIP entry pass.
-                    </p>
-                  </motion.div>
-
-                  {/* Guest Name Input */}
-                  <motion.div variants={formItem}>
-                    <label
-                      htmlFor="guest-name-input"
-                      className="block text-xs font-semibold uppercase tracking-[0.14em] text-white/85 mb-2"
-                    >
-                      Your Full Name
-                    </label>
-                    <input
-                      id="guest-name-input"
-                      type="text"
-                      autoFocus
-                      maxLength={80}
-                      value={guestName}
-                      onChange={(e) => {
-                        setGuestName(e.target.value);
-                        if (nameError) setNameError('');
-                      }}
-                      placeholder="e.g., Sourav Verma"
-                      className="w-full px-4 py-3.5 rounded-xl bg-[#090A0F] border border-white/20 text-white placeholder-white/40 text-base focus:outline-none focus:border-white/60 transition-colors shadow-[inset_0_2px_6px_rgba(0,0,0,0.6)]"
+                <div>
+                  {/* Clean Progress Bar */}
+                  <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden mb-7">
+                    <motion.div
+                      className="h-full bg-gradient-to-r from-[#2563EB] to-[#22C55E]"
+                      initial={false}
+                      animate={{ width: step === 'name' ? '50%' : '100%' }}
+                      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
                     />
-                    {nameError && (
-                      <p className="mt-2 text-xs text-white/90 underline underline-offset-4" role="alert">
-                        {nameError}
-                      </p>
-                    )}
-                  </motion.div>
+                  </div>
 
-                  {/* 3D Semester Buttons (Red Active, 3D Slate Inactive, Crisp White Text) */}
-                  <motion.div variants={formItem}>
-                    <div className="flex items-center justify-between gap-4 mb-2">
-                      <span className="text-xs font-semibold uppercase tracking-[0.14em] text-white/85">
-                        Semester Selection
-                      </span>
-                      <span className="text-xs text-white/60">
-                        Sem 1 auto-selected
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                      {SEMESTER_OPTIONS.map((option) => {
-                        const active = semester === option;
-                        return (
-                          <button
-                            key={option}
-                            type="button"
-                            onClick={() => setSemester(option)}
-                            className={`px-3 py-2.5 rounded-lg text-xs font-semibold whitespace-nowrap truncate ${
-                              active ? 'btn-3d-red' : 'btn-3d-slate'
-                            }`}
+                  <AnimatePresence mode="wait">
+                    {step === 'name' ? (
+                      <motion.form
+                        key="step-name"
+                        initial={{ opacity: 0, x: -24 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -24 }}
+                        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                        onSubmit={handleNameContinue}
+                        className="space-y-6"
+                      >
+                        <div>
+                          <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-white text-balance">
+                            Enter Your Name
+                          </h2>
+                          <p className="mt-2 text-sm text-white/75 leading-relaxed">
+                            Fill your name and press Continue to choose your semester.
+                          </p>
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="guest-name-input"
+                            className="block text-xs font-semibold uppercase tracking-[0.14em] text-white/85 mb-2"
                           >
-                            {option}
+                            Your Full Name
+                          </label>
+                          <input
+                            id="guest-name-input"
+                            type="text"
+                            autoFocus
+                            maxLength={80}
+                            value={guestName}
+                            onChange={(e) => {
+                              setGuestName(e.target.value);
+                              if (nameError) setNameError('');
+                            }}
+                            placeholder="e.g., Sourav Verma"
+                            className="w-full px-4 py-4 rounded-xl bg-[#090A0F] border border-white/20 text-white placeholder-white/40 text-base focus:outline-none focus:border-white/60 transition-colors shadow-[inset_0_2px_6px_rgba(0,0,0,0.6)]"
+                          />
+                          {nameError && (
+                            <p className="mt-2 text-xs text-white/90 underline underline-offset-4" role="alert">
+                              {nameError}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="pt-2">
+                          <button
+                            type="submit"
+                            className="btn-3d-blue group relative overflow-hidden w-full sm:w-auto inline-flex items-center justify-center gap-3 px-10 py-4 rounded-xl text-sm font-semibold text-white whitespace-nowrap shrink-0"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-sheen-glide"
+                            />
+                            <span className="relative z-10">Continue</span>
+                            <ArrowRight className="relative z-10 w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
                           </button>
-                        );
-                      })}
-                    </div>
-                  </motion.div>
+                        </div>
+                      </motion.form>
+                    ) : (
+                      <motion.form
+                        key="step-semester"
+                        initial={{ opacity: 0, x: 24 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: 24 }}
+                        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                        onSubmit={handleFinalSubmit}
+                        className="space-y-6"
+                      >
+                        <div>
+                          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/65 mb-1">
+                            Step 2 · Semester Selection
+                          </p>
+                          <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-white text-balance">
+                            Hi {guestName.trim()},
+                          </h2>
+                          <p className="mt-1.5 text-sm text-white/75 leading-relaxed">
+                            Select your semester (1 to 8) or Guest at the end.
+                          </p>
+                        </div>
 
-                  {/* Course & Batch Confirmation Strip */}
-                  <motion.div
-                    variants={formItem}
-                    className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/75 border-t border-b border-white/10 py-3.5"
-                  >
-                    <span className="text-white font-semibold">{event.courseName}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>Batch {event.academicYear}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{event.eventDate}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="text-white font-medium">{event.eventTime}</span>
-                  </motion.div>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                          {SEMESTER_OPTIONS.map((option) => {
+                            const active = semester === option;
+                            const isGuest = option === 'Guest';
+                            return (
+                              <button
+                                key={option}
+                                type="button"
+                                onClick={() => setSemester(option)}
+                                className={`px-3 py-3 rounded-xl text-sm font-semibold whitespace-nowrap ${
+                                  isGuest ? 'col-span-2 sm:col-span-4' : ''
+                                } ${active ? 'btn-3d-red' : 'btn-3d-slate'}`}
+                              >
+                                {isGuest ? 'Guest (Chief / Special / External Guest)' : option}
+                              </button>
+                            );
+                          })}
+                        </div>
 
-                  {/* Chunky 3D Primary Next Button */}
-                  <motion.div variants={formItem} className="pt-1">
-                    <button
-                      type="submit"
-                      className="btn-3d-blue group relative overflow-hidden w-full sm:w-auto inline-flex items-center justify-center gap-3 px-9 py-4 rounded-xl text-sm font-semibold text-white whitespace-nowrap shrink-0"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-sheen-glide"
-                      />
-                      <span className="relative z-10">Next — Open Invitation</span>
-                      <ArrowRight className="relative z-10 w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-                    </button>
-                  </motion.div>
-                </motion.form>
+                        <div className="flex flex-wrap items-center gap-3 pt-2">
+                          <button
+                            type="button"
+                            onClick={() => setStep('name')}
+                            className="btn-3d-slate inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-semibold text-white whitespace-nowrap shrink-0"
+                          >
+                            <ArrowLeft className="w-4 h-4" />
+                            Back
+                          </button>
+
+                          <button
+                            type="submit"
+                            className="btn-3d-green group relative overflow-hidden flex-1 sm:flex-initial inline-flex items-center justify-center gap-3 px-8 py-3.5 rounded-xl text-sm font-semibold text-white whitespace-nowrap shrink-0"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-sheen-glide"
+                            />
+                            <span className="relative z-10">Open Invitation</span>
+                            <ArrowRight className="relative z-10 w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+                          </button>
+                        </div>
+                      </motion.form>
+                    )}
+                  </AnimatePresence>
+                </div>
               ) : (
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
@@ -354,7 +396,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
                     Scan Invitation QR Pass
                   </h2>
                   <p className="text-sm text-white/75 mb-5">
-                    Verify the invitation QR code from your college poster or reel to unlock your personalized check-in.
+                    Verify the invitation QR code from your college poster or reel to unlock your check-in.
                   </p>
                   <QrScannerPanel
                     mode="invite"
@@ -365,7 +407,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
               )}
             </div>
 
-            <div className="mt-6 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/65">
+            <div className="mt-8 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/65">
               <span>
                 Design by <strong className="text-white font-semibold">XIT JERRY</strong> (Pawan Kumar · B.Sc. Nursing 3rd Sem · C, C++, Python, Java)
               </span>

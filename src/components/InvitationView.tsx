@@ -1,24 +1,9 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'motion/react';
-import confetti from 'canvas-confetti';
-import {
-  Award,
-  Calendar,
-  Check,
-  Clock,
-  Code2,
-  Download,
-  Lightbulb,
-  MapPin,
-  RotateCcw,
-  Shirt,
-  User,
-  Utensils,
-} from 'lucide-react';
+import { Check, Clock, Download, RotateCcw, Users, Utensils } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { GuestRsvp, InvitationEvent, RsvpStatus, SEMESTER_OPTIONS } from '../types/event';
-import { clearLocalPass, submitGuestRsvp } from '../lib/invitationService';
-import { downloadVipPassPng } from '../lib/posterExport';
+import { GuestRsvp, InvitationEvent } from '../types/event';
+import { downloadInvitationCardPng } from '../lib/posterExport';
 
 interface InvitationViewProps {
   event: InvitationEvent;
@@ -32,125 +17,37 @@ interface InvitationViewProps {
   onReplayGate: () => void;
 }
 
-const cardGridVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.09,
-    },
-  },
-};
-
-const cardItemVariants = {
-  hidden: { opacity: 0, y: 26, rotateX: 12, scale: 0.95 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    rotateX: 0,
-    scale: 1,
-    transition: { duration: 0.55, ease: [0.16, 1, 0.3, 1] as const },
-  },
-};
-
 export const InvitationView: React.FC<InvitationViewProps> = ({
   event,
   inviteId,
   guestName,
   semester,
   existingPass,
-  registeringPass = false,
   registrationError,
-  onPassCreated,
   onReplayGate,
 }) => {
-  const passQrRef = useRef<SVGSVGElement | null>(null);
+  const hiddenQrRef = useRef<SVGSVGElement | null>(null);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [sealImgFailed, setSealImgFailed] = useState(false);
-
-  // Quick Zero-Login RSVP State
-  const [rsvpName, setRsvpName] = useState(guestName);
-  const [rsvpSemester, setRsvpSemester] = useState(semester || event.defaultSemester || 'Sem 1');
-  const [rsvpStatus, setRsvpStatus] = useState<RsvpStatus>('attending');
-  const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState('');
+  const [downloaded, setDownloaded] = useState(false);
 
   // 3D Interactive Card Tilt
   const cardX = useMotionValue(0);
   const cardY = useMotionValue(0);
   const springX = useSpring(cardX, { stiffness: 160, damping: 18 });
   const springY = useSpring(cardY, { stiffness: 160, damping: 18 });
-  const rotateX = useTransform(springY, [-0.5, 0.5], [9, -9]);
-  const rotateY = useTransform(springX, [-0.5, 0.5], [-10, 10]);
+  const rotateX = useTransform(springY, [-0.5, 0.5], [8, -8]);
+  const rotateY = useTransform(springX, [-0.5, 0.5], [-9, 9]);
 
   const handleCardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width - 0.5;
-    const py = (e.clientY - rect.top) / rect.height - 0.5;
-    cardX.set(px);
-    cardY.set(py);
+    cardX.set((e.clientX - rect.left) / rect.width - 0.5);
+    cardY.set((e.clientY - rect.top) / rect.height - 0.5);
   };
 
   const handleCardPointerLeave = () => {
     cardX.set(0);
     cardY.set(0);
-  };
-
-  // Dynamic Countdown to Dec 24
-  const countdownText = useMemo(() => {
-    const parsed = Date.parse(event.eventDate);
-    const target = Number.isNaN(parsed) ? new Date('2026-12-24T11:00:00').getTime() : parsed;
-    const diffMs = target - Date.now();
-    if (diffMs <= 0) return 'Celebration Day';
-    const days = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-    return `${days} ${days === 1 ? 'Day' : 'Days'} Remaining`;
-  }, [event.eventDate]);
-
-  const handleRsvpSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanedName = rsvpName.trim();
-    if (!cleanedName) {
-      setSubmitError('Please enter your name before confirming.');
-      return;
-    }
-    setSubmitError('');
-    setSubmitting(true);
-    try {
-      const saved = await submitGuestRsvp(inviteId, {
-        guestName: cleanedName,
-        semester: rsvpSemester,
-        course: event.courseName,
-        batchYear: event.academicYear,
-        status: rsvpStatus,
-        outfitVibe: 'Any Dress of Choice',
-        songRequest: '',
-        noteToSeniors: '',
-      });
-      onPassCreated(saved);
-      try {
-        void confetti({
-          particleCount: 85,
-          spread: 85,
-          origin: { y: 0.7 },
-          colors: ['#2563EB', '#22C55E', '#EF4444', '#FFFFFF'],
-        });
-      } catch {
-        // Ignore confetti errors
-      }
-    } catch (err) {
-      setSubmitError(
-        err instanceof Error
-          ? err.message
-          : 'Could not save your RSVP right now. Please try again.'
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleNewRsvp = () => {
-    clearLocalPass(inviteId);
-    onPassCreated(null);
   };
 
   const vipQrPayload = existingPass
@@ -162,10 +59,36 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
       })
     : '';
 
+  const handleDownloadCard = () => {
+    downloadInvitationCardPng(
+      event,
+      guestName,
+      semester,
+      existingPass ? hiddenQrRef.current : null,
+      existingPass?.passCode
+    );
+    setDownloaded(true);
+    window.setTimeout(() => setDownloaded(false), 2200);
+  };
+
   return (
-    <div className="pb-20">
-      {/* Main Front 3D Invitation Card */}
-      <section className="relative overflow-hidden border-b border-white/10">
+    <div className="pb-14">
+      {/* Offscreen QR used solely to embed the student's real entry pass onto the downloaded invitation PNG */}
+      {existingPass && (
+        <div aria-hidden="true" className="fixed -left-[9999px] top-0 pointer-events-none">
+          <QRCodeSVG
+            ref={hiddenQrRef}
+            value={vipQrPayload}
+            size={180}
+            bgColor="#FFFFFF"
+            fgColor="#090A0F"
+            level="M"
+          />
+        </div>
+      )}
+
+      {/* Main Invitation Card Stage */}
+      <section className="relative overflow-hidden">
         <div className="absolute inset-0">
           {!heroImgFailed ? (
             <img
@@ -173,22 +96,22 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
               alt="Karuna College of Nursing Celebration Hall"
               referrerPolicy="no-referrer"
               onError={() => setHeroImgFailed(true)}
-              className="w-full h-full object-cover opacity-25"
+              className="w-full h-full object-cover opacity-20"
             />
           ) : (
             <div className="w-full h-full bg-gradient-to-br from-[#161923] via-[#090A0F] to-[#12151E]" />
           )}
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-b from-[#090A0F]/80 via-[#090A0F]/65 to-[#090A0F]"
+            className="absolute inset-0 bg-gradient-to-b from-[#090A0F]/80 via-[#090A0F]/70 to-[#090A0F]"
           />
         </div>
 
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 pt-8 sm:pt-12 pb-14">
+        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 pt-8 sm:pt-12 pb-8">
           <motion.div
-            initial={{ opacity: 0, y: 42, rotateX: 22, rotateY: -8, scale: 0.92 }}
-            animate={{ opacity: 1, y: 0, rotateX: 0, rotateY: 0, scale: 1 }}
-            transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ opacity: 0, y: 40, rotateX: 20, scale: 0.93 }}
+            animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
+            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
             style={{ perspective: 1400 }}
             onPointerMove={handleCardPointerMove}
             onPointerLeave={handleCardPointerLeave}
@@ -205,7 +128,7 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
 
               {/* Inner Double-Line Frame */}
               <div className="relative rounded-xl border border-[#0F172A]/15 p-6 sm:p-10 lg:p-12">
-                {/* Top Institutional Line */}
+                {/* Top Institutional Bar */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#0F172A]/15 pb-5">
                   <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[#1E293B]">
                     <span>{event.collegeName}</span>
@@ -224,7 +147,7 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
                   <motion.p
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.25, duration: 0.5 }}
+                    transition={{ delay: 0.2, duration: 0.45 }}
                     className="text-xs uppercase tracking-[0.26em] text-[#475569] font-bold mb-3"
                   >
                     Farewell Party Invitation · {semester}
@@ -232,7 +155,7 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
                   <motion.h1
                     initial={{ opacity: 0, scale: 0.94 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: 0.35, duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ delay: 0.3, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
                     className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold text-[#0F172A] leading-[1.08] text-balance"
                   >
                     Dear {guestName},
@@ -240,7 +163,7 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
                   <motion.div
                     initial={{ scaleX: 0 }}
                     animate={{ scaleX: 1 }}
-                    transition={{ delay: 0.5, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ delay: 0.45, duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
                     aria-hidden="true"
                     className="mx-auto mt-3 h-[2px] w-28 origin-center bg-[#0F172A]/35"
                   />
@@ -251,10 +174,10 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
                     {event.eventSubtitle}
                   </p>
 
-                  {/* Special Guests Listed Right ON the Card */}
+                  {/* Chief / Special Guests Right ON the Card */}
                   <div className="mt-6 pt-5 border-t border-[#0F172A]/10 max-w-2xl mx-auto">
                     <p className="text-[11px] uppercase tracking-[0.2em] text-[#475569] font-bold mb-2">
-                      Special Guests
+                      Chief / Special Guests
                     </p>
                     <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm font-semibold text-[#0F172A]">
                       {event.specialGuests.map((guest, idx) => (
@@ -269,9 +192,15 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
                       ))}
                     </div>
                   </div>
+
+                  {existingPass && (
+                    <p className="mt-4 font-mono text-[11px] font-semibold tracking-wider text-[#475569]">
+                      Entry Pass: {existingPass.passCode}
+                    </p>
+                  )}
                 </div>
 
-                {/* Signature & 3D Action Buttons */}
+                {/* Signature & 3D Download + Change Name Buttons ON the Card */}
                 <div className="border-t border-[#0F172A]/15 pt-6 flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5">
                     <div className="w-12 h-12 rounded-full overflow-hidden border border-[#0F172A]/25 shrink-0 bg-[#0F172A] shadow-md">
@@ -309,436 +238,84 @@ export const InvitationView: React.FC<InvitationViewProps> = ({
                       <RotateCcw className="w-3.5 h-3.5" />
                       Change Name
                     </button>
-                    <a
-                      href="#rsvp"
-                      className="btn-3d-red inline-flex items-center gap-2 px-6 py-2.5 rounded-lg text-xs font-semibold text-white whitespace-nowrap"
+                    <button
+                      type="button"
+                      onClick={handleDownloadCard}
+                      className="btn-3d-green inline-flex items-center gap-2 px-6 py-2.5 rounded-lg text-xs font-semibold text-white whitespace-nowrap"
                     >
-                      {existingPass || registeringPass ? 'View VIP QR Pass' : 'Confirm Attendance'}
-                    </a>
+                      {downloaded ? (
+                        <>
+                          <Check className="w-4 h-4" />
+                          Downloaded
+                        </>
+                      ) : (
+                        <>
+                          <Download className="w-4 h-4" />
+                          Download Invitation
+                        </>
+                      )}
+                    </button>
                   </div>
                 </div>
               </div>
             </motion.div>
           </motion.div>
 
-          {/* 4-Column Quick-Scan Logistics Strip Below Front Card (Short & Crisp) */}
-          <motion.div
-            variants={cardGridVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.2 }}
-            style={{ perspective: 1200 }}
-            className="mt-10 grid grid-cols-2 lg:grid-cols-4 gap-3.5 max-w-5xl mx-auto"
-          >
-            <motion.div
-              variants={cardItemVariants}
-              whileHover={{ y: -6, rotateX: 4, scale: 1.02 }}
-              className="card-3d-dark rounded-xl p-4 sm:p-5"
-            >
-              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/65 mb-1">
-                <Calendar className="w-3.5 h-3.5 text-white" />
-                Date
-              </div>
-              <p className="text-sm sm:text-base font-semibold text-white tabular-nums">
-                {event.eventDate}
-              </p>
-              <p className="mt-0.5 text-xs text-white/60 tabular-nums">{countdownText}</p>
-            </motion.div>
-
-            <motion.div
-              variants={cardItemVariants}
-              whileHover={{ y: -6, rotateX: 4, scale: 1.02 }}
-              className="card-3d-dark rounded-xl p-4 sm:p-5"
-            >
-              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/65 mb-1">
-                <Clock className="w-3.5 h-3.5 text-white" />
-                Time
-              </div>
-              <p className="text-sm sm:text-base font-semibold text-white tabular-nums">
-                {event.eventTime}
-              </p>
-              <p className="mt-0.5 text-xs text-white/60">Arrival 10:30 AM</p>
-            </motion.div>
-
-            <motion.div
-              variants={cardItemVariants}
-              whileHover={{ y: -6, rotateX: 4, scale: 1.02 }}
-              className="card-3d-dark rounded-xl p-4 sm:p-5"
-            >
-              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/65 mb-1">
-                <MapPin className="w-3.5 h-3.5 text-white" />
-                Venue
-              </div>
-              <p className="text-sm sm:text-base font-semibold text-white line-clamp-2">
-                {event.venue}
-              </p>
-            </motion.div>
-
-            <motion.div
-              variants={cardItemVariants}
-              whileHover={{ y: -6, rotateX: 4, scale: 1.02 }}
-              className="card-3d-dark rounded-xl p-4 sm:p-5"
-            >
-              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/65 mb-1">
-                <User className="w-3.5 h-3.5 text-white" />
-                Organised By
-              </div>
-              <p className="text-sm sm:text-base font-semibold text-white">
-                {event.organisedBy}
-              </p>
-            </motion.div>
-          </motion.div>
-
-          {/* Special Guests Quick Card Below the Invitation Card */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.5 }}
-            className="mt-4 max-w-5xl mx-auto card-3d-dark rounded-xl p-5"
-          >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/65 mb-3">
-              Special Guests
+          {registrationError && (
+            <p className="mt-4 text-center text-xs text-white/75" role="status">
+              {registrationError}
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {event.specialGuests.map((guest, idx) => (
-                <div
-                  key={guest}
-                  className="rounded-lg border border-white/10 bg-white/[0.03] px-4 py-2.5"
-                >
-                  <p className="text-[10px] uppercase tracking-[0.16em] text-white/55">
-                    Guest 0{idx + 1}
-                  </p>
-                  <p className="text-sm font-semibold text-white mt-0.5">{guest}</p>
-                </div>
-              ))}
-            </div>
-          </motion.div>
+          )}
         </div>
       </section>
 
-      {/* Short & Quick-Scan Event Info Below Card */}
+      {/* Only 3 Clean, Short Cards Below the Invitation Card */}
       <section
-        id="dress-code"
-        className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 py-10 border-b border-white/10"
+        id="event-details"
+        className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-10 pt-2"
       >
-        <motion.div
-          variants={cardGridVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.2 }}
-          style={{ perspective: 1200 }}
-          className="grid grid-cols-1 md:grid-cols-3 gap-4"
-        >
-          {/* 01. Dress Code (Short) */}
-          <motion.div
-            variants={cardItemVariants}
-            whileHover={{ y: -6, rotateX: 4, scale: 1.02 }}
-            className="card-3d-dark rounded-2xl p-5"
-          >
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-white/65 mb-2">
-              <Shirt className="w-4 h-4 text-white" />
-              01 · Dress Code
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* 1. Chief / Special Guests */}
+          <div className="card-3d-dark rounded-2xl p-5">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/65 mb-2.5">
+              <Users className="w-4 h-4 text-white" />
+              Chief Guests
             </div>
-            <h3 className="font-serif text-xl font-semibold text-white mb-1">
-              {event.dressCodeTitle}
-            </h3>
-            <p className="text-xs text-white/75 leading-relaxed">
-              {event.dressCodeDescription}
-            </p>
-          </motion.div>
+            <ul className="space-y-1 text-sm font-semibold text-white">
+              {event.specialGuests.map((guest) => (
+                <li key={guest}>{guest}</li>
+              ))}
+            </ul>
+          </div>
 
-          {/* 02. Farewell Program (Short) */}
-          <motion.div
-            variants={cardItemVariants}
-            whileHover={{ y: -6, rotateX: 4, scale: 1.02 }}
-            className="card-3d-dark rounded-2xl p-5"
-          >
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-white/65 mb-2">
-              <Award className="w-4 h-4 text-white" />
-              02 · Program
-            </div>
-            <h3 className="font-serif text-xl font-semibold text-white mb-1">
-              Ramp Walk &amp; Farewell Titles
-            </h3>
-            <p className="text-xs text-white/75 leading-relaxed">
-              Music, dance, games &amp; Mr. / Ms. Farewell celebration.
-            </p>
-          </motion.div>
-
-          {/* 03. Food & Refreshments (Short) */}
-          <motion.div
-            variants={cardItemVariants}
-            whileHover={{ y: -6, rotateX: 4, scale: 1.02 }}
-            className="card-3d-dark rounded-2xl p-5"
-          >
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-white/65 mb-2">
+          {/* 2. Food & Refreshments */}
+          <div className="card-3d-dark rounded-2xl p-5">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/65 mb-2.5">
               <Utensils className="w-4 h-4 text-white" />
-              03 · Food
+              Food &amp; Dress
             </div>
-            <h3 className="font-serif text-xl font-semibold text-white mb-1">
-              Snacks &amp; Lunch Feast
-            </h3>
-            <p className="text-xs text-white/75 leading-relaxed">
-              Morning snacks, refreshments &amp; lunch included for all.
+            <p className="text-sm font-semibold text-white mb-1">
+              Snacks, Refreshments &amp; Lunch
             </p>
-          </motion.div>
-        </motion.div>
-      </section>
-
-      {/* Quick Zero-Login RSVP & Instant VIP Entry Pass (White Text + 3D Buttons) */}
-      <section id="rsvp" className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-10 pt-14" style={{ perspective: 1300 }}>
-        {existingPass ? (
-          <motion.div
-            initial={{ opacity: 0, y: 24, rotateX: 10, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className="card-3d-dark rounded-2xl p-8 sm:p-10"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-6 border-b border-white/10 pb-6">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/75 mb-2">
-                  RSVP Confirmed · Official Entry Pass
-                </p>
-                <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-white">
-                  {existingPass.guestName}
-                </h2>
-                <p className="mt-1.5 text-sm text-white/75">
-                  {existingPass.semester} · {existingPass.course} · Batch {existingPass.batchYear}
-                </p>
-              </div>
-              <div className="text-left sm:text-right">
-                <p className="text-xs uppercase tracking-[0.16em] text-white/60">Pass Code</p>
-                <p className="mt-1 font-mono text-lg font-bold text-white tabular-nums">
-                  {existingPass.passCode}
-                </p>
-              </div>
-            </div>
-
-            <div className="py-8 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-              <div className="md:col-span-5 flex justify-center">
-                <motion.div
-                  whileHover={{ scale: 1.05, rotateY: 6 }}
-                  transition={{ type: 'spring', stiffness: 250, damping: 18 }}
-                  className="p-4 rounded-xl bg-white border border-white/30 shadow-[0_18px_40px_rgba(0,0,0,0.7)]"
-                >
-                  <QRCodeSVG
-                    ref={passQrRef}
-                    value={vipQrPayload}
-                    size={184}
-                    bgColor="#FFFFFF"
-                    fgColor="#090A0F"
-                    level="M"
-                  />
-                </motion.div>
-              </div>
-
-              <div className="md:col-span-7 space-y-4">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.14em] text-white/60">Status</p>
-                  <p className="text-base font-semibold text-white">
-                    {existingPass.status === 'attending'
-                      ? 'Confirmed Attending'
-                      : existingPass.status === 'maybe'
-                      ? 'Tentative (Maybe)'
-                      : 'Unable to Attend'}
-                  </p>
-                </div>
-
-                <p className="text-xs text-white/75 leading-relaxed">
-                  Present this QR pass at {event.venue} on {event.eventDate} ({event.eventTime}). No account or Google login is needed.
-                </p>
-
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => downloadVipPassPng(passQrRef.current, event, existingPass)}
-                    className="btn-3d-blue inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-semibold text-white whitespace-nowrap"
-                  >
-                    <Download className="w-4 h-4" />
-                    Download VIP Pass
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleNewRsvp}
-                    className="btn-3d-red inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold text-white whitespace-nowrap"
-                  >
-                    Submit Another Response
-                  </button>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        ) : (
-          <motion.div
-            initial={{ opacity: 0, y: 24, rotateX: 8 }}
-            whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.6 }}
-            className="card-3d-dark rounded-2xl p-8 sm:p-10"
-          >
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-6 mb-7">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white/75 mb-2">
-                  Quick RSVP · No Login Required
-                </p>
-                <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-white">
-                  Confirm Your Attendance
-                </h2>
-              </div>
-              {event.rsvpDeadline && (
-                <p className="text-xs text-white/70 font-medium">
-                  Confirm by {event.rsvpDeadline}
-                </p>
-              )}
-            </div>
-
-            <form onSubmit={handleRsvpSubmit} className="space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <div>
-                  <label
-                    htmlFor="rsvp-name"
-                    className="block text-xs font-semibold uppercase tracking-[0.14em] text-white/85 mb-2"
-                  >
-                    Student Name
-                  </label>
-                  <input
-                    id="rsvp-name"
-                    type="text"
-                    required
-                    maxLength={80}
-                    value={rsvpName}
-                    onChange={(e) => setRsvpName(e.target.value)}
-                    placeholder="e.g., Sourav Verma"
-                    className="w-full px-4 py-3 rounded-xl bg-[#090A0F] border border-white/20 text-white placeholder-white/40 text-sm focus:outline-none focus:border-white/60"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="rsvp-semester"
-                    className="block text-xs font-semibold uppercase tracking-[0.14em] text-white/85 mb-2"
-                  >
-                    Semester
-                  </label>
-                  <select
-                    id="rsvp-semester"
-                    value={rsvpSemester}
-                    onChange={(e) => setRsvpSemester(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl bg-[#090A0F] border border-white/20 text-white text-sm focus:outline-none focus:border-white/60"
-                  >
-                    {SEMESTER_OPTIONS.map((sem) => (
-                      <option key={sem} value={sem}>
-                        {sem}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-white/85 mb-2.5">
-                  Will You Join Us?
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {(
-                    [
-                      {
-                        id: 'attending',
-                        label: "Yes, I'll Be There",
-                        activeClass: 'btn-3d-green',
-                      },
-                      {
-                        id: 'maybe',
-                        label: 'Maybe',
-                        activeClass: 'btn-3d-blue',
-                      },
-                      {
-                        id: 'declined',
-                        label: "Can't Make It",
-                        activeClass: 'btn-3d-red',
-                      },
-                    ] as const
-                  ).map((opt) => {
-                    const active = rsvpStatus === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setRsvpStatus(opt.id)}
-                        className={`flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-xs font-semibold ${
-                          active ? opt.activeClass : 'btn-3d-slate'
-                        }`}
-                      >
-                        {active && <Check className="w-3.5 h-3.5" />}
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {(submitError || registrationError) && (
-                <p className="text-xs text-white/90 underline underline-offset-4" role="alert">
-                  {submitError || registrationError}
-                </p>
-              )}
-
-              <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-                <p className="text-xs text-white/65">
-                  Instant QR gate pass — no login or signup required.
-                </p>
-                <button
-                  type="submit"
-                  disabled={submitting || registeringPass}
-                  className="btn-3d-green px-7 py-3.5 rounded-xl text-sm font-semibold text-white disabled:opacity-60 whitespace-nowrap"
-                >
-                  {submitting || registeringPass ? 'Generating Pass...' : 'Confirm RSVP & Get Pass'}
-                </button>
-              </div>
-            </form>
-          </motion.div>
-        )}
-      </section>
-
-      {/* Design & Concept Credits Showcase */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-10 pt-8">
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.45 }}
-          className="card-3d-dark rounded-2xl p-6 sm:p-7 grid grid-cols-1 md:grid-cols-12 gap-6 items-center"
-        >
-          <div className="md:col-span-8 space-y-2">
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/65">
-              <Code2 className="w-3.5 h-3.5 text-white" />
-              Designed &amp; Coded By
-            </div>
-            <h3 className="font-serif text-2xl font-semibold text-white">
-              XIT JERRY <span className="text-base font-sans font-medium text-white/75">· Pawan Kumar</span>
-            </h3>
-            <p className="text-xs text-white/80">
-              B.Sc. Nursing · 3rd Semester · Code Developer
-            </p>
-            <p className="font-mono text-xs font-semibold tracking-wider text-white pt-1">
-              C &nbsp;·&nbsp; C++ &nbsp;·&nbsp; Python &nbsp;·&nbsp; Java
+            <p className="text-xs text-white/70 leading-relaxed">
+              Full food &amp; drinks included. {event.dressCodeTitle}.
             </p>
           </div>
 
-          <div className="md:col-span-4 md:border-l md:border-white/10 md:pl-6 pt-4 md:pt-0 border-t border-white/10 md:border-t-0 space-y-1.5">
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/65">
-              <Lightbulb className="w-3.5 h-3.5 text-white" />
-              Idea &amp; Concept
+          {/* 3. Date, Time & Venue */}
+          <div className="card-3d-dark rounded-2xl p-5">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/65 mb-2.5">
+              <Clock className="w-4 h-4 text-white" />
+              Time &amp; Venue
             </div>
-            <p className="font-serif text-xl font-semibold text-white">
-              Ravindra Singh Shekhawat
+            <p className="text-sm font-semibold text-white tabular-nums">
+              {event.eventDate} · {event.eventTime}
             </p>
-            <p className="text-xs text-white/65">
-              Creative Direction
+            <p className="mt-1 text-xs text-white/70 leading-relaxed">
+              {event.venue} (Arrival 10:30 AM)
             </p>
           </div>
-        </motion.div>
+        </div>
       </section>
     </div>
   );
